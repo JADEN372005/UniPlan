@@ -14,21 +14,37 @@ import java.net.UnknownHostException
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Lưu API key Gemini do người dùng dán trong app (ưu tiên hơn key trong local.properties). */
+/**
+ * Lưu API key Gemini do người dùng dán trong app (ưu tiên hơn key trong local.properties).
+ * Key được mã hoá bằng [KeystoreCipher] trước khi ghi xuống SharedPreferences.
+ * Key trong local.properties chỉ được nhúng vào bản debug (xem app/build.gradle.kts).
+ */
 @Singleton
 class AiKeyStore @Inject constructor(
     @ApplicationContext context: Context
 ) {
     private val prefs = context.getSharedPreferences("uniplan_ai", Context.MODE_PRIVATE)
 
-    fun apiKey(): String? =
-        prefs.getString(KEY_API, null)?.takeIf { it.isNotBlank() }
-            ?: BuildConfig.GEMINI_API_KEY.takeIf { it.isNotBlank() }
+    fun apiKey(): String? = storedKey() ?: BuildConfig.GEMINI_API_KEY.takeIf { it.isNotBlank() }
+
+    private fun storedKey(): String? {
+        val raw = prefs.getString(KEY_API, null)?.takeIf { it.isNotBlank() } ?: return null
+        if (!KeystoreCipher.isEncrypted(raw)) {
+            // Bản cũ lưu dạng chữ thường → mã hoá lại ngay
+            saveKey(raw)
+            return raw
+        }
+        return KeystoreCipher.decrypt(raw) ?: run {
+            // Khoá Keystore mất (đổi khoá màn hình, khôi phục máy…) → buộc người dùng dán lại
+            clearKey()
+            null
+        }
+    }
 
     fun hasKey(): Boolean = apiKey() != null
 
     fun saveKey(key: String) {
-        prefs.edit().putString(KEY_API, key.trim()).apply()
+        prefs.edit().putString(KEY_API, KeystoreCipher.encrypt(key.trim())).apply()
     }
 
     fun clearKey() {

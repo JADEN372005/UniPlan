@@ -29,11 +29,17 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        buildConfigField("String", "GEMINI_API_KEY", "\"${localProps.getProperty("GEMINI_API_KEY", "")}\"")
+        // Mặc định KHÔNG nhúng key; chỉ bản debug mới nhúng (xem buildTypes bên dưới)
+        buildConfigField("String", "GEMINI_API_KEY", "\"\"")
         buildConfigField("String", "GEMINI_MODEL", "\"${localProps.getProperty("GEMINI_MODEL", "gemini-2.5-flash-lite")}\"")
     }
 
     buildTypes {
+        debug {
+            // Tiện cho demo/phát triển. Bản release không chứa key vì mọi chuỗi trong APK
+            // đều có thể bị giải nén và đọc ra → người dùng tự dán key trong màn Trợ lý.
+            buildConfigField("String", "GEMINI_API_KEY", "\"${localProps.getProperty("GEMINI_API_KEY", "")}\"")
+        }
         release {
             isMinifyEnabled = false
         }
