@@ -19,4 +19,22 @@ class MainViewModel @Inject constructor(
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = null
     )
+
+    val themeMode: StateFlow<String> = settingsDataStore.themeMode.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = "SYSTEM"
+    )
+
+    val accentColor: StateFlow<String> = settingsDataStore.accentColor.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = "CORAL"
+    )
+
+    val dynamicColor: StateFlow<Boolean> = settingsDataStore.dynamicColor.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = false
+    )
 }

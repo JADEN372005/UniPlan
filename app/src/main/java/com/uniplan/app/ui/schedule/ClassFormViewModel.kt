@@ -145,4 +145,15 @@ class ClassFormViewModel @Inject constructor(
             _uiState.value = _uiState.value.copy(isSaved = true, showConflictDialog = false)
         }
     }
+
+    /** Xoá buổi học (dùng để dọn các buổi bị nhập trùng). Ngoại lệ của buổi bị xoá theo (CASCADE). */
+    fun delete() {
+        viewModelScope.launch {
+            val id = _uiState.value.sessionId
+            if (id == 0L) return@launch
+            val s = scheduleRepository.getSessionById(id) ?: return@launch
+            scheduleRepository.deleteSession(s)
+            _uiState.value = _uiState.value.copy(isSaved = true)
+        }
+    }
 }

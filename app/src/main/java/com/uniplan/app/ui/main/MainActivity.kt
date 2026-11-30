@@ -2,17 +2,21 @@ package com.uniplan.app.ui.main
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Checklist
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.PieChart
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Checklist
+import androidx.compose.material.icons.rounded.Insights
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -22,14 +26,26 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.*
 import androidx.navigation.navArgument
+import com.uniplan.app.ui.achievements.AchievementScreen
+import com.uniplan.app.ui.achievements.AchievementViewModel
 import com.uniplan.app.ui.coinjar.CoinJarScreen
+import com.uniplan.app.ui.components.BottomNavItem
+import com.uniplan.app.ui.components.TiimoBottomBar
 import com.uniplan.app.ui.coinjar.CoinJarViewModel
 import com.uniplan.app.ui.focus.FocusScreen
 import com.uniplan.app.ui.focus.FocusViewModel
+import com.uniplan.app.ui.mood.MoodHistoryScreen
+import com.uniplan.app.ui.mood.MoodHistoryViewModel
 import com.uniplan.app.ui.navigation.Screen
+import com.uniplan.app.ui.notes.NoteFormScreen
+import com.uniplan.app.ui.notes.NoteFormViewModel
+import com.uniplan.app.ui.notes.NoteListScreen
+import com.uniplan.app.ui.notes.NoteListViewModel
 import com.uniplan.app.ui.onboarding.OnboardingScreen
 import com.uniplan.app.ui.onboarding.OnboardingViewModel
 import com.uniplan.app.ui.schedule.*
+import com.uniplan.app.ui.search.SearchScreen
+import com.uniplan.app.ui.search.SearchViewModel
 import com.uniplan.app.ui.settings.*
 import com.uniplan.app.ui.stats.StatsScreen
 import com.uniplan.app.ui.stats.StatsViewModel
@@ -47,9 +63,23 @@ class MainActivity : ComponentActivity() {
     private val mainViewModel: MainViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
-            UniPlanTheme {
+            val themeMode by mainViewModel.themeMode.collectAsState()
+            val accentColor by mainViewModel.accentColor.collectAsState()
+            val dynamicColor by mainViewModel.dynamicColor.collectAsState()
+            val isDark = when (themeMode) {
+                "DARK" -> true
+                "LIGHT" -> false
+                else -> isSystemInDarkTheme()
+            }
+
+            UniPlanTheme(
+                darkTheme = isDark,
+                accentColor = accentColor,
+                dynamicColor = dynamicColor
+            ) {
                 val onboardingDoneState by mainViewModel.onboardingDone.collectAsState()
 
                 if (onboardingDoneState != null) {
@@ -79,71 +109,34 @@ fun UniPlanAppContent(startDestination: String) {
         Screen.Settings.route
     )
 
+    val bottomItems = listOf(
+        BottomNavItem(Screen.Today.route, "Hôm nay", Icons.Rounded.Home),
+        BottomNavItem(Screen.Schedule.route, "Lịch", Icons.Rounded.CalendarMonth),
+        BottomNavItem(Screen.Tasks.route, "Việc", Icons.Rounded.Checklist),
+        BottomNavItem(Screen.Stats.route, "Thống kê", Icons.Rounded.Insights),
+        BottomNavItem(Screen.Settings.route, "Cài đặt", Icons.Rounded.Settings)
+    )
+
     Scaffold(
+        // Mỗi màn tự xử lý status bar; thanh điều hướng tự xử lý navigation bar
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             if (currentRoute in bottomBarRoutes) {
-                NavigationBar {
-                    NavigationBarItem(
-                        icon = { Icon(Icons.Default.Home, contentDescription = null) },
-                        label = { Text("Hôm nay") },
-                        selected = currentRoute == Screen.Today.route,
-                        onClick = {
-                            navController.navigate(Screen.Today.route) {
-                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
+                TiimoBottomBar(
+                    items = bottomItems,
+                    currentRoute = currentRoute,
+                    centerIcon = Icons.Rounded.AutoAwesome,
+                    centerLabel = "Trợ lý AI",
+                    onCenterClick = { navController.navigate(Screen.Assistant.createRoute(false)) },
+                    onSelect = { item ->
+                        navController.navigate(item.route) {
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
                         }
-                    )
-                    NavigationBarItem(
-                        icon = { Icon(Icons.Default.CalendarMonth, contentDescription = null) },
-                        label = { Text("Lịch") },
-                        selected = currentRoute == Screen.Schedule.route,
-                        onClick = {
-                            navController.navigate(Screen.Schedule.route) {
-                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        }
-                    )
-                    NavigationBarItem(
-                        icon = { Icon(Icons.Default.Checklist, contentDescription = null) },
-                        label = { Text("Nhiệm vụ") },
-                        selected = currentRoute == Screen.Tasks.route,
-                        onClick = {
-                            navController.navigate(Screen.Tasks.route) {
-                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        }
-                    )
-                    NavigationBarItem(
-                        icon = { Icon(Icons.Default.PieChart, contentDescription = null) },
-                        label = { Text("Thống kê") },
-                        selected = currentRoute == Screen.Stats.route,
-                        onClick = {
-                            navController.navigate(Screen.Stats.route) {
-                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        }
-                    )
-                    NavigationBarItem(
-                        icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-                        label = { Text("Cài đặt") },
-                        selected = currentRoute == Screen.Settings.route,
-                        onClick = {
-                            navController.navigate(Screen.Settings.route) {
-                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        }
-                    )
-                }
+                    }
+                )
             }
         }
     ) { padding ->
@@ -172,7 +165,25 @@ fun UniPlanAppContent(startDestination: String) {
                     onNavigateToTaskForm = { id -> navController.navigate(Screen.TaskForm.createRoute(id)) },
                     onNavigateToExamForm = { id -> navController.navigate(Screen.ExamForm.createRoute(id)) },
                     onNavigateToTimeBlockForm = { id -> navController.navigate(Screen.TimeBlockForm.createRoute(id)) },
-                    onNavigateToCreateSemester = { navController.navigate(Screen.SemesterList.route) }
+                    onNavigateToCreateSemester = { navController.navigate(Screen.SemesterList.route) },
+                    onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                    onNavigateToNoteForm = { id -> navController.navigate(Screen.NoteForm.createRoute(id)) },
+                    onNavigateToMoodHistory = { navController.navigate(Screen.MoodHistory.route) },
+                    onStartFocus = { id -> navController.navigate(Screen.Focus.createRoute(id)) },
+                    onOpenAssistant = { navController.navigate(Screen.Assistant.createRoute(false)) },
+                    onOpenAssistantVoice = { navController.navigate(Screen.Assistant.createRoute(true)) }
+                )
+            }
+
+            composable(
+                route = Screen.Assistant.route,
+                arguments = listOf(navArgument("voice") { type = NavType.BoolType; defaultValue = false })
+            ) { backStackEntry ->
+                val vm: com.uniplan.app.ui.assistant.AssistantViewModel = hiltViewModel()
+                com.uniplan.app.ui.assistant.AssistantScreen(
+                    viewModel = vm,
+                    onBack = { navController.popBackStack() },
+                    startWithVoice = backStackEntry.arguments?.getBoolean("voice") ?: false
                 )
             }
 
@@ -183,7 +194,8 @@ fun UniPlanAppContent(startDestination: String) {
                     onNavigateToClassDetail = { sessionId, _ ->
                         navController.navigate(Screen.ClassForm.createRoute(sessionId))
                     },
-                    onNavigateToClassForm = { id -> navController.navigate(Screen.ClassForm.createRoute(id)) }
+                    onNavigateToClassForm = { id -> navController.navigate(Screen.ClassForm.createRoute(id)) },
+                    onNavigateToTimeBlockForm = { id -> navController.navigate(Screen.TimeBlockForm.createRoute(id)) }
                 )
             }
 
@@ -192,7 +204,8 @@ fun UniPlanAppContent(startDestination: String) {
                 TasksScreen(
                     viewModel = vm,
                     onNavigateToTaskForm = { id -> navController.navigate(Screen.TaskForm.createRoute(id)) },
-                    onNavigateToExamForm = { id -> navController.navigate(Screen.ExamForm.createRoute(id)) }
+                    onNavigateToExamForm = { id -> navController.navigate(Screen.ExamForm.createRoute(id)) },
+                    onStartFocus = { id -> navController.navigate(Screen.Focus.createRoute(id)) }
                 )
             }
 
@@ -201,7 +214,9 @@ fun UniPlanAppContent(startDestination: String) {
                 StatsScreen(
                     viewModel = vm,
                     onNavigateToCoinJar = { navController.navigate(Screen.CoinJar.route) },
-                    onNavigateToFocus = { navController.navigate(Screen.Focus.createRoute(0L)) }
+                    onNavigateToFocus = { navController.navigate(Screen.Focus.createRoute(0L)) },
+                    onNavigateToAchievements = { navController.navigate(Screen.Achievements.route) },
+                    onNavigateToMoodHistory = { navController.navigate(Screen.MoodHistory.route) }
                 )
             }
 
@@ -213,7 +228,9 @@ fun UniPlanAppContent(startDestination: String) {
                     onNavigateToSubjects = { navController.navigate(Screen.SubjectList.route) },
                     onNavigateToPeriods = { navController.navigate(Screen.PeriodConfig.route) },
                     onNavigateToReminders = { navController.navigate(Screen.ReminderSettings.route) },
-                    onNavigateToBackup = { navController.navigate(Screen.Backup.route) }
+                    onNavigateToBackup = { navController.navigate(Screen.Backup.route) },
+                    onNavigateToNotes = { navController.navigate(Screen.NoteList.route) },
+                    onNavigateToAchievements = { navController.navigate(Screen.Achievements.route) }
                 )
             }
 
@@ -290,6 +307,44 @@ fun UniPlanAppContent(startDestination: String) {
                 val taskId = backStackEntry.arguments?.getLong("taskId") ?: 0L
                 val vm: FocusViewModel = hiltViewModel()
                 FocusScreen(viewModel = vm, taskId = taskId, onBack = { navController.popBackStack() })
+            }
+
+            composable(Screen.MoodHistory.route) {
+                val vm: MoodHistoryViewModel = hiltViewModel()
+                MoodHistoryScreen(viewModel = vm, onBack = { navController.popBackStack() })
+            }
+
+            composable(Screen.NoteList.route) {
+                val vm: NoteListViewModel = hiltViewModel()
+                NoteListScreen(
+                    viewModel = vm,
+                    onBack = { navController.popBackStack() },
+                    onNavigateToNoteForm = { id -> navController.navigate(Screen.NoteForm.createRoute(id)) }
+                )
+            }
+
+            composable(
+                route = Screen.NoteForm.route,
+                arguments = listOf(navArgument("noteId") { type = NavType.LongType; defaultValue = 0L })
+            ) { backStackEntry ->
+                val noteId = backStackEntry.arguments?.getLong("noteId") ?: 0L
+                val vm: NoteFormViewModel = hiltViewModel()
+                NoteFormScreen(viewModel = vm, noteId = noteId, onBack = { navController.popBackStack() })
+            }
+
+            composable(Screen.Achievements.route) {
+                val vm: AchievementViewModel = hiltViewModel()
+                AchievementScreen(viewModel = vm, onBack = { navController.popBackStack() })
+            }
+
+            composable(Screen.Search.route) {
+                val vm: SearchViewModel = hiltViewModel()
+                SearchScreen(
+                    viewModel = vm,
+                    onBack = { navController.popBackStack() },
+                    onNavigateToTask = { id -> navController.navigate(Screen.TaskForm.createRoute(id)) },
+                    onNavigateToNote = { id -> navController.navigate(Screen.NoteForm.createRoute(id)) }
+                )
             }
         }
     }

@@ -1,5 +1,9 @@
 package com.uniplan.app.ui.tasks
 
+import androidx.compose.foundation.horizontalScroll
+import com.uniplan.app.ui.components.DatePickerField
+import com.uniplan.app.ui.components.TimePickerField
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -85,6 +89,35 @@ fun ExamFormScreen(
                 label = { Text("Loại kỳ thi (ví dụ: Giữa kỳ, Cuối kỳ)") },
                 modifier = Modifier.fillMaxWidth()
             )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                DatePickerField(
+                    label = "Ngày thi",
+                    date = state.startAt.toLocalDate(),
+                    onDateChange = { d -> viewModel.updateStartAt(java.time.LocalDateTime.of(d, state.startAt.toLocalTime())) },
+                    modifier = Modifier.weight(1.4f)
+                )
+                TimePickerField(
+                    label = "Giờ thi",
+                    time = state.startAt.toLocalTime(),
+                    onTimeChange = { t -> viewModel.updateStartAt(state.startAt.with(t)) },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Text("Thời lượng", style = MaterialTheme.typography.titleSmall)
+            Row(
+                modifier = Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(45, 60, 90, 120, 150, 180).forEach { m ->
+                    FilterChip(
+                        selected = state.durationMin == m,
+                        onClick = { viewModel.updateDuration(m) },
+                        label = { Text(if (m % 60 == 0) "${m / 60} giờ" else if (m > 60) "${m / 60}g${m % 60}p" else "$m phút") }
+                    )
+                }
+            }
 
             OutlinedTextField(
                 value = state.room,

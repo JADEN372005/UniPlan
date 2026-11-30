@@ -55,6 +55,15 @@ class TimeBlockFormViewModel @Inject constructor(
 
     fun updateTitle(t: String) { _uiState.value = _uiState.value.copy(title = t) }
     fun updateCategory(c: BlockCategory) { _uiState.value = _uiState.value.copy(category = c) }
+    fun updateDate(d: LocalDate) { _uiState.value = _uiState.value.copy(date = d) }
+    fun updateStartTime(t: LocalTime) {
+        val s = _uiState.value
+        // Dời giờ kết thúc theo, giữ nguyên thời lượng
+        val dur = java.time.Duration.between(s.startTime, s.endTime)
+        val newEnd = if (!dur.isNegative && !dur.isZero && t.plus(dur).isAfter(t)) t.plus(dur) else s.endTime
+        _uiState.value = s.copy(startTime = t, endTime = newEnd, error = null)
+    }
+    fun updateEndTime(t: LocalTime) { _uiState.value = _uiState.value.copy(endTime = t, error = null) }
 
     fun save() {
         viewModelScope.launch {

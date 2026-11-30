@@ -39,4 +39,14 @@ sealed class Screen(val route: String) {
     object CoinJar : Screen("coin_jar")
     object ReminderSettings : Screen("reminder_settings")
     object Backup : Screen("backup")
+    object MoodHistory : Screen("mood_history")
+    object NoteList : Screen("note_list")
+    object NoteForm : Screen("note_form?noteId={noteId}") {
+        fun createRoute(noteId: Long = 0L) = "note_form?noteId=$noteId"
+    }
+    object Achievements : Screen("achievements")
+    object Search : Screen("search")
+    object Assistant : Screen("assistant?voice={voice}") {
+        fun createRoute(voice: Boolean = false) = "assistant?voice=$voice"
+    }
 }

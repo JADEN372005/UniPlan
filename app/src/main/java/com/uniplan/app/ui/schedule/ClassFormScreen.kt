@@ -5,6 +5,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -32,6 +33,22 @@ fun ClassFormScreen(
         }
     }
 
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text("Xoá buổi học này?") },
+            text = { Text("Buổi học sẽ bị xoá khỏi tất cả các tuần trong học kỳ. Môn học vẫn được giữ lại.") },
+            confirmButton = {
+                Button(
+                    onClick = { showDeleteConfirm = false; viewModel.delete() },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) { Text("Xoá") }
+            },
+            dismissButton = { TextButton(onClick = { showDeleteConfirm = false }) { Text("Huỷ") } }
+        )
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -39,6 +56,13 @@ fun ClassFormScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại")
+                    }
+                },
+                actions = {
+                    if (sessionId != 0L) {
+                        IconButton(onClick = { showDeleteConfirm = true }) {
+                            Icon(Icons.Default.Delete, contentDescription = "Xoá buổi học", tint = MaterialTheme.colorScheme.error)
+                        }
                     }
                 }
             )

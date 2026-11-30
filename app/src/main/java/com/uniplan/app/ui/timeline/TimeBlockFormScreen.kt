@@ -1,5 +1,8 @@
 package com.uniplan.app.ui.timeline
 
+import com.uniplan.app.ui.components.DatePickerField
+import com.uniplan.app.ui.components.TimePickerField
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -53,6 +56,27 @@ fun TimeBlockFormScreen(
                 label = { Text("Tên khối thời gian (ví dụ: Tự học Android)") },
                 modifier = Modifier.fillMaxWidth()
             )
+
+            DatePickerField(
+                label = "Ngày",
+                date = state.date,
+                onDateChange = { viewModel.updateDate(it) },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TimePickerField(
+                    label = "Bắt đầu",
+                    time = state.startTime,
+                    onTimeChange = { viewModel.updateStartTime(it) },
+                    modifier = Modifier.weight(1f)
+                )
+                TimePickerField(
+                    label = "Kết thúc",
+                    time = state.endTime,
+                    onTimeChange = { viewModel.updateEndTime(it) },
+                    modifier = Modifier.weight(1f)
+                )
+            }
 
             Text("Danh mục", style = MaterialTheme.typography.titleSmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

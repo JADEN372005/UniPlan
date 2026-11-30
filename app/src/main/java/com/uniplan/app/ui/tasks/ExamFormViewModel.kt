@@ -77,6 +77,7 @@ class ExamFormViewModel @Inject constructor(
     fun updateExamType(type: String) { _uiState.value = _uiState.value.copy(examType = type) }
     fun updateStartAt(dt: LocalDateTime) { _uiState.value = _uiState.value.copy(startAt = dt) }
     fun updateRoom(r: String) { _uiState.value = _uiState.value.copy(room = r) }
+    fun updateDuration(min: Int) { _uiState.value = _uiState.value.copy(durationMin = min) }
 
     fun save() {
         viewModelScope.launch {

@@ -13,7 +13,9 @@ import javax.inject.Inject
 
 data class SettingsUiState(
     val themeMode: String = "SYSTEM",
-    val language: String = "SYSTEM"
+    val language: String = "SYSTEM",
+    val accentColor: String = "CORAL",
+    val dynamicColor: Boolean = false
 )
 
 @HiltViewModel
@@ -23,9 +25,16 @@ class SettingsViewModel @Inject constructor(
 
     val uiState: StateFlow<SettingsUiState> = combine(
         settingsDataStore.themeMode,
-        settingsDataStore.language
-    ) { theme, lang ->
-        SettingsUiState(themeMode = theme, language = lang)
+        settingsDataStore.language,
+        settingsDataStore.accentColor,
+        settingsDataStore.dynamicColor
+    ) { theme, lang, accent, dynamic ->
+        SettingsUiState(
+            themeMode = theme,
+            language = lang,
+            accentColor = accent,
+            dynamicColor = dynamic
+        )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
@@ -33,14 +42,18 @@ class SettingsViewModel @Inject constructor(
     )
 
     fun setThemeMode(mode: String) {
-        viewModelScope.launch {
-            settingsDataStore.setThemeMode(mode)
-        }
+        viewModelScope.launch { settingsDataStore.setThemeMode(mode) }
     }
 
     fun setLanguage(lang: String) {
-        viewModelScope.launch {
-            settingsDataStore.setLanguage(lang)
-        }
+        viewModelScope.launch { settingsDataStore.setLanguage(lang) }
+    }
+
+    fun setAccentColor(color: String) {
+        viewModelScope.launch { settingsDataStore.setAccentColor(color) }
+    }
+
+    fun setDynamicColor(enabled: Boolean) {
+        viewModelScope.launch { settingsDataStore.setDynamicColor(enabled) }
     }
 }
