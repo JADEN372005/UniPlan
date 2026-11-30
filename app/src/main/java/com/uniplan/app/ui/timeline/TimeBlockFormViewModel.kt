@@ -6,6 +6,7 @@ import com.uniplan.app.data.local.db.TimeBlockEntity
 import com.uniplan.app.data.repository.TimeBlockRepository
 import com.uniplan.app.domain.model.BlockCategory
 import com.uniplan.app.domain.model.ReminderOwner
+import com.uniplan.app.domain.model.RepeatRule
 import com.uniplan.app.notification.ReminderScheduler
 import com.uniplan.app.util.DateTimeProvider
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -24,6 +25,9 @@ data class TimeBlockFormUiState(
     val startTime: LocalTime = LocalTime.of(8, 0),
     val endTime: LocalTime = LocalTime.of(9, 0),
     val category: BlockCategory = BlockCategory.STUDY,
+    val repeatRule: RepeatRule = RepeatRule.NONE,
+    /** null = lặp không giới hạn */
+    val repeatUntil: LocalDate? = null,
     val isSaved: Boolean = false,
     val error: String? = null
 )
@@ -49,10 +53,32 @@ class TimeBlockFormViewModel @Inject constructor(
                         date = LocalDate.parse(b.date),
                         startTime = LocalTime.parse(b.startTime),
                         endTime = LocalTime.parse(b.endTime),
-                        category = b.category
+                        category = b.category,
+                        repeatRule = b.repeatRule,
+                        repeatUntil = b.repeatUntil?.let { LocalDate.parse(it) }
                     )
                 }
             }
+        }
+    }
+
+    fun updateRepeat(rule: RepeatRule) {
+        val s = _uiState.value
+        // Mặc định lặp 15 tuần (khoảng một học kỳ) cho tiện; người dùng có thể bỏ giới hạn
+        val until = if (rule == RepeatRule.NONE) null else s.repeatUntil ?: s.date.plusWeeks(15)
+        _uiState.value = s.copy(repeatRule = rule, repeatUntil = until, error = null)
+    }
+
+    fun updateRepeatUntil(d: LocalDate?) { _uiState.value = _uiState.value.copy(repeatUntil = d, error = null) }
+
+    fun delete() {
+        viewModelScope.launch {
+            val id = _uiState.value.blockId
+            if (id == 0L) return@launch
+            val block = repository.getBlockById(id) ?: return@launch
+            reminderScheduler.cancelAlarmsOf(ReminderOwner.BLOCK, id)
+            repository.deleteBlock(block)
+            _uiState.value = _uiState.value.copy(isSaved = true)
         }
     }
 
@@ -79,6 +105,10 @@ class TimeBlockFormViewModel @Inject constructor(
                 _uiState.value = state.copy(error = "Giờ kết thúc phải sau giờ bắt đầu")
                 return@launch
             }
+            if (state.repeatUntil != null && state.repeatUntil.isBefore(state.date)) {
+                _uiState.value = state.copy(error = "Ngày kết thúc lặp phải sau ngày bắt đầu")
+                return@launch
+            }
 
             val color = when (state.category) {
                 BlockCategory.STUDY -> 0xFF1E88E5.toInt()
@@ -95,7 +125,9 @@ class TimeBlockFormViewModel @Inject constructor(
                 startTime = state.startTime.toString(),
                 endTime = state.endTime.toString(),
                 category = state.category,
-                color = color
+                color = color,
+                repeatRule = state.repeatRule,
+                repeatUntil = state.repeatUntil?.takeIf { state.repeatRule != RepeatRule.NONE }?.toString()
             )
 
             val id = repository.saveBlock(block)

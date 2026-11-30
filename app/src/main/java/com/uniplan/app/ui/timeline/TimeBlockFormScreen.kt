@@ -8,9 +8,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.uniplan.app.domain.model.BlockCategory
+import com.uniplan.app.domain.model.RepeatRule
+import com.uniplan.app.util.VietnameseText
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -47,6 +52,7 @@ fun TimeBlockFormScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -102,6 +108,53 @@ fun TimeBlockFormScreen(
                 )
             }
 
+            Text("Lặp lại", style = MaterialTheme.typography.titleSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = state.repeatRule == RepeatRule.NONE,
+                    onClick = { viewModel.updateRepeat(RepeatRule.NONE) },
+                    label = { Text("Không") }
+                )
+                FilterChip(
+                    selected = state.repeatRule == RepeatRule.DAILY,
+                    onClick = { viewModel.updateRepeat(RepeatRule.DAILY) },
+                    label = { Text("Hằng ngày") }
+                )
+                FilterChip(
+                    selected = state.repeatRule == RepeatRule.WEEKLY,
+                    onClick = { viewModel.updateRepeat(RepeatRule.WEEKLY) },
+                    label = { Text("Mỗi ${VietnameseText.dayShort(state.date.dayOfWeek.value)}") }
+                )
+            }
+            if (state.repeatRule != RepeatRule.NONE) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Có ngày kết thúc", style = MaterialTheme.typography.bodyLarge)
+                    Switch(
+                        checked = state.repeatUntil != null,
+                        onCheckedChange = { on -> viewModel.updateRepeatUntil(if (on) state.date.plusWeeks(15) else null) }
+                    )
+                }
+                state.repeatUntil?.let { until ->
+                    DatePickerField(
+                        label = "Lặp đến hết ngày",
+                        date = until,
+                        onDateChange = { viewModel.updateRepeatUntil(it) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                if (blockId != 0L) {
+                    Text(
+                        "Thay đổi sẽ áp dụng cho cả chuỗi lặp.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
             if (state.error != null) {
                 Text(state.error!!, color = MaterialTheme.colorScheme.error)
             }
@@ -113,6 +166,15 @@ fun TimeBlockFormScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Lưu khối thời gian")
+            }
+            if (blockId != 0L) {
+                OutlinedButton(
+                    onClick = { viewModel.delete() },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text(if (state.repeatRule == RepeatRule.NONE) "Xoá khối thời gian" else "Xoá cả chuỗi lặp")
+                }
             }
         }
     }
