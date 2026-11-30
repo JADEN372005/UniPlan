@@ -293,3 +293,89 @@ interface JarMonthDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(jm: JarMonthEntity)
 }
+
+// ─── Mood DAO ───
+
+@Dao
+interface MoodEntryDao {
+    @Query("SELECT * FROM mood_entry WHERE date = :date LIMIT 1")
+    suspend fun getByDate(date: String): MoodEntryEntity?
+
+    @Query("SELECT * FROM mood_entry WHERE date BETWEEN :from AND :to ORDER BY date DESC")
+    fun observeBetween(from: String, to: String): Flow<List<MoodEntryEntity>>
+
+    @Query("SELECT * FROM mood_entry ORDER BY date DESC")
+    fun observeAll(): Flow<List<MoodEntryEntity>>
+
+    @Query("SELECT * FROM mood_entry ORDER BY date DESC LIMIT :limit")
+    suspend fun getRecent(limit: Int): List<MoodEntryEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(entry: MoodEntryEntity): Long
+}
+
+// ─── Weekly Goal DAO ───
+
+@Dao
+interface WeeklyGoalDao {
+    @Query("SELECT * FROM weekly_goal WHERE week_key = :weekKey")
+    fun observeByWeek(weekKey: String): Flow<List<WeeklyGoalEntity>>
+
+    @Query("SELECT * FROM weekly_goal WHERE week_key = :weekKey")
+    suspend fun getByWeek(weekKey: String): List<WeeklyGoalEntity>
+
+    @Insert
+    suspend fun insert(goal: WeeklyGoalEntity): Long
+
+    @Update
+    suspend fun update(goal: WeeklyGoalEntity)
+
+    @Delete
+    suspend fun delete(goal: WeeklyGoalEntity)
+}
+
+// ─── Note DAO ───
+
+@Dao
+interface NoteDao {
+    @Query("SELECT * FROM note ORDER BY updated_at DESC")
+    fun observeAll(): Flow<List<NoteEntity>>
+
+    @Query("SELECT * FROM note WHERE subject_id = :subjectId ORDER BY updated_at DESC")
+    fun observeBySubject(subjectId: Long): Flow<List<NoteEntity>>
+
+    @Query("SELECT * FROM note WHERE id = :id")
+    suspend fun getById(id: Long): NoteEntity?
+
+    @Query("SELECT * FROM note WHERE title LIKE '%' || :query || '%' OR content LIKE '%' || :query || '%' ORDER BY updated_at DESC")
+    suspend fun search(query: String): List<NoteEntity>
+
+    @Insert
+    suspend fun insert(note: NoteEntity): Long
+
+    @Update
+    suspend fun update(note: NoteEntity)
+
+    @Delete
+    suspend fun delete(note: NoteEntity)
+}
+
+// ─── Achievement DAO ───
+
+@Dao
+interface AchievementDao {
+    @Query("SELECT * FROM achievement ORDER BY unlocked_at DESC")
+    fun observeAll(): Flow<List<AchievementEntity>>
+
+    @Query("SELECT * FROM achievement")
+    suspend fun getAll(): List<AchievementEntity>
+
+    @Query("SELECT * FROM achievement WHERE achievement_type = :type LIMIT 1")
+    suspend fun getByType(type: com.uniplan.app.domain.model.AchievementType): AchievementEntity?
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insert(achievement: AchievementEntity): Long
+
+    @Query("UPDATE achievement SET is_seen = 1")
+    suspend fun markAllSeen()
+}

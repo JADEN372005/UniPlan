@@ -34,4 +34,9 @@ class SubjectRepository @Inject constructor(
     suspend fun deleteSubject(s: SubjectEntity) = db.withTransaction {
         db.subjectDao().delete(s)
     }
+
+    suspend fun getCurrentSubjects(): List<SubjectEntity> {
+        val semester = db.semesterDao().getCurrent() ?: return emptyList()
+        return db.subjectDao().getBySemester(semester.id)
+    }
 }

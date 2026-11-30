@@ -47,3 +47,26 @@ enum class CoinTier {
 enum class CoinSource {
     TASK, FOCUS
 }
+
+enum class MoodLevel {
+    ENERGETIC, FOCUSED, NORMAL, TIRED
+}
+
+enum class GoalType {
+    FOCUS_HOURS, TASKS_COMPLETED, ATTENDANCE
+}
+
+enum class GoalStatus {
+    ACTIVE, COMPLETED, EXPIRED
+}
+
+enum class AchievementType {
+    EARLY_BIRD, FOCUS_MASTER, PERFECT_WEEK, STREAK_KING,
+    FIRST_TASK, TEN_TASKS, FIFTY_TASKS, HUNDRED_TASKS,
+    FIRST_FOCUS, TEN_HOURS_FOCUS, FIFTY_HOURS_FOCUS,
+    WEEK_STREAK_7, WEEK_STREAK_30, COIN_COLLECTOR_100
+}
+
+enum class PomodoroPhase {
+    FOCUS, SHORT_BREAK, LONG_BREAK
+}

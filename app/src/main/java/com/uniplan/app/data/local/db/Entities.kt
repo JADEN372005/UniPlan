@@ -277,3 +277,70 @@ data class SubjectTime(
     val subjectId: Long?,
     val totalSec: Int
 )
+
+// ─── Mood Check-in ───
+
+@Entity(
+    tableName = "mood_entry",
+    indices = [Index(value = ["date"], unique = true)]
+)
+data class MoodEntryEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val date: String,                               // yyyy-MM-dd
+    val mood: MoodLevel,
+    val note: String? = null,
+    @ColumnInfo(name = "created_at") val createdAt: Long
+)
+
+// ─── Weekly Goals ───
+
+@Entity(
+    tableName = "weekly_goal",
+    indices = [Index("week_key")]
+)
+data class WeeklyGoalEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo(name = "week_key") val weekKey: String,         // yyyy-Www
+    val title: String,
+    @ColumnInfo(name = "goal_type") val goalType: GoalType,
+    @ColumnInfo(name = "target_value") val targetValue: Int,
+    @ColumnInfo(name = "current_value") val currentValue: Int = 0,
+    val status: GoalStatus = GoalStatus.ACTIVE
+)
+
+// ─── Lecture Notes ───
+
+@Entity(
+    tableName = "note",
+    foreignKeys = [
+        ForeignKey(
+            entity = SubjectEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["subject_id"],
+            onDelete = ForeignKey.SET_NULL
+        )
+    ],
+    indices = [Index("subject_id"), Index("created_at")]
+)
+data class NoteEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo(name = "subject_id") val subjectId: Long? = null,
+    val title: String,
+    val content: String = "",
+    @ColumnInfo(name = "session_date") val sessionDate: String? = null,  // yyyy-MM-dd
+    @ColumnInfo(name = "created_at") val createdAt: Long,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long
+)
+
+// ─── Achievements / Badges ───
+
+@Entity(
+    tableName = "achievement",
+    indices = [Index(value = ["achievement_type"], unique = true)]
+)
+data class AchievementEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo(name = "achievement_type") val achievementType: AchievementType,
+    @ColumnInfo(name = "unlocked_at") val unlockedAt: Long,
+    @ColumnInfo(name = "is_seen") val isSeen: Boolean = false
+)

@@ -39,4 +39,16 @@ class Converters {
 
     @TypeConverter fun fromCoinSource(v: CoinSource): String = v.name
     @TypeConverter fun toCoinSource(v: String): CoinSource = CoinSource.valueOf(v)
+
+    @TypeConverter fun fromMoodLevel(v: MoodLevel): String = v.name
+    @TypeConverter fun toMoodLevel(v: String): MoodLevel = MoodLevel.valueOf(v)
+
+    @TypeConverter fun fromGoalType(v: GoalType): String = v.name
+    @TypeConverter fun toGoalType(v: String): GoalType = GoalType.valueOf(v)
+
+    @TypeConverter fun fromGoalStatus(v: GoalStatus): String = v.name
+    @TypeConverter fun toGoalStatus(v: String): GoalStatus = GoalStatus.valueOf(v)
+
+    @TypeConverter fun fromAchievementType(v: AchievementType): String = v.name
+    @TypeConverter fun toAchievementType(v: String): AchievementType = AchievementType.valueOf(v)
 }

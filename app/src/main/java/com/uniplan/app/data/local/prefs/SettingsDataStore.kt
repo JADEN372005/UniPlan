@@ -39,6 +39,8 @@ class SettingsDataStore @Inject constructor(
         val KEY_JAR_HAPTIC = booleanPreferencesKey("jar_haptic")
         val KEY_JAR_SOUND = booleanPreferencesKey("jar_sound")
         val KEY_SCHEDULE_VIEW_MODE = stringPreferencesKey("schedule_view_mode")
+        val KEY_ACCENT_COLOR = stringPreferencesKey("accent_color")
+        val KEY_DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
     }
 
     val onboardingDone: Flow<Boolean> = context.settingsDataStore.data.map { it[KEY_ONBOARDING_DONE] ?: false }
@@ -78,6 +80,8 @@ class SettingsDataStore @Inject constructor(
     val jarSound: Flow<Boolean> = context.settingsDataStore.data.map { it[KEY_JAR_SOUND] ?: false }
 
     val scheduleViewMode: Flow<String> = context.settingsDataStore.data.map { it[KEY_SCHEDULE_VIEW_MODE] ?: "WEEK" }
+    val accentColor: Flow<String> = context.settingsDataStore.data.map { it[KEY_ACCENT_COLOR] ?: "CORAL" }
+    val dynamicColor: Flow<Boolean> = context.settingsDataStore.data.map { it[KEY_DYNAMIC_COLOR] ?: false }
 
     suspend fun setOnboardingDone(done: Boolean) {
         context.settingsDataStore.edit { it[KEY_ONBOARDING_DONE] = done }
@@ -134,5 +138,13 @@ class SettingsDataStore @Inject constructor(
 
     suspend fun setScheduleViewMode(mode: String) {
         context.settingsDataStore.edit { it[KEY_SCHEDULE_VIEW_MODE] = mode }
+    }
+
+    suspend fun setAccentColor(color: String) {
+        context.settingsDataStore.edit { it[KEY_ACCENT_COLOR] = color }
+    }
+
+    suspend fun setDynamicColor(enabled: Boolean) {
+        context.settingsDataStore.edit { it[KEY_DYNAMIC_COLOR] = enabled }
     }
 }

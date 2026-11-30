@@ -18,9 +18,13 @@ import androidx.room.TypeConverters
         ScheduledAlarmEntity::class,
         FocusSessionEntity::class,
         CoinEntity::class,
-        JarMonthEntity::class
+        JarMonthEntity::class,
+        MoodEntryEntity::class,
+        WeeklyGoalEntity::class,
+        NoteEntity::class,
+        AchievementEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -38,4 +42,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun focusSessionDao(): FocusSessionDao
     abstract fun coinDao(): CoinDao
     abstract fun jarMonthDao(): JarMonthDao
+    abstract fun moodEntryDao(): MoodEntryDao
+    abstract fun weeklyGoalDao(): WeeklyGoalDao
+    abstract fun noteDao(): NoteDao
+    abstract fun achievementDao(): AchievementDao
 }
