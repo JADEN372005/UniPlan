@@ -1,5 +1,6 @@
 package com.uniplan.app.ui.today
 
+import com.uniplan.app.ui.components.AskNotificationPermissionOnce
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -59,6 +60,7 @@ fun TodayScreen(
     onOpenAssistantVoice: () -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsState()
+    AskNotificationPermissionOnce()
     var showAddSheet by remember { mutableStateOf(false) }
     var showGoalsSheet by remember { mutableStateOf(false) }
     var showGoalDialog by remember { mutableStateOf(false) }
