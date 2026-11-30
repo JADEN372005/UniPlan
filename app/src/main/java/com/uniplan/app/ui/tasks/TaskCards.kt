@@ -155,6 +155,7 @@ internal fun TaskCard(
     ) {
         SoftCheck(
             checked = checked,
+            label = "Hoàn thành: ${task.title}",
             onToggle = {
                 checked = !checked
                 // Chờ hiệu ứng tick xong rồi mới cập nhật (mục sẽ rời danh sách)

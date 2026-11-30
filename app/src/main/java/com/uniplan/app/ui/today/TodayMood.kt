@@ -1,5 +1,8 @@
 package com.uniplan.app.ui.today
 
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -105,7 +108,7 @@ internal fun MoodCheckIn(
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(18.dp))
-                            .clickable { onSelect(opt.level); expanded = false }
+                            .selectable(selected = isSel, role = Role.RadioButton, onClick = { onSelect(opt.level); expanded = false })
                             .padding(vertical = 4.dp)
                             .alpha(if (selected != null && !isSel) 0.5f else 1f),
                         horizontalAlignment = Alignment.CenterHorizontally
@@ -125,7 +128,9 @@ internal fun MoodCheckIn(
                             opt.label,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
-                            maxLines = 1
+                            textAlign = TextAlign.Center,
+                            // Chữ to: cho xuống 2 dòng thay vì bị cắt ("Bình thường")
+                            maxLines = 2
                         )
                     }
                 }

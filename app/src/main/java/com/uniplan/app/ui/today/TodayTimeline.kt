@@ -244,7 +244,7 @@ internal fun TimelineEntryRow(
                     }
                 }
                 if (item.kind == AgendaKind.TASK) {
-                    SoftCheck(checked = item.isDone, onToggle = onToggleTask, color = OnPastel, size = 28.dp)
+                    SoftCheck(checked = item.isDone, onToggle = onToggleTask, color = OnPastel, size = 28.dp, label = "Hoàn thành: ${item.title}")
                 }
             }
             if (isCurrent && item.end != null && now != null) {
@@ -284,7 +284,7 @@ internal fun TodoRow(
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        SoftCheck(checked = checked, onToggle = { if (!checked) { checked = true; onDone() } })
+        SoftCheck(checked = checked, onToggle = { if (!checked) { checked = true; onDone() } }, label = "Hoàn thành: ${task.title}")
         Spacer(Modifier.width(12.dp))
         IconTile(icon = AppIcons.taskType(task.taskType), color = tileColor, size = 38.dp, corner = 12.dp)
         Spacer(Modifier.width(12.dp))

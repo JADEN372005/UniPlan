@@ -7,6 +7,15 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -158,7 +167,8 @@ fun SoftCheck(
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.primary,
-    size: Dp = 30.dp
+    size: Dp = 30.dp,
+    label: String = "Đánh dấu hoàn thành"
 ) {
     val bg by animateColorAsState(
         targetValue = if (checked) color else Color.Transparent,
@@ -172,6 +182,8 @@ fun SoftCheck(
     )
     Box(
         modifier = modifier
+            // Ô tick nhỏ (30dp) nhưng vùng chạm vẫn đủ 48dp theo hướng dẫn trợ năng
+            .minimumInteractiveComponentSize()
             .size(size)
             .clip(CircleShape)
             .background(bg)
@@ -180,13 +192,14 @@ fun SoftCheck(
                 color = if (checked) color else MaterialTheme.colorScheme.outline,
                 shape = CircleShape
             )
-            .clickable(onClick = onToggle),
+            .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle() })
+            .semantics { contentDescription = label },
         contentAlignment = Alignment.Center
     ) {
         if (scale > 0.01f) {
             Icon(
                 Icons.Default.Check,
-                contentDescription = "Hoàn thành",
+                contentDescription = null,
                 tint = Color.White,
                 modifier = Modifier.size(size * 0.6f * scale)
             )
@@ -339,7 +352,11 @@ fun DayStrip(
                     .width(46.dp)
                     .clip(RoundedCornerShape(18.dp))
                     .background(bg)
-                    .clickable { onSelect(d) }
+                    .selectable(selected = isSel, role = Role.Tab, onClick = { onSelect(d) })
+                    .clearAndSetSemantics {
+                        contentDescription = VietnameseText.fullDate(d) + if (isToday) ", hôm nay" else ""
+                        this.selected = isSel
+                    }
                     .padding(vertical = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -459,7 +476,7 @@ fun TiimoBottomBar(
                             .size(48.dp)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.onBackground)
-                            .clickable(onClick = onCenterClick),
+                            .clickable(onClick = onCenterClick, onClickLabel = centerLabel, role = Role.Button),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(centerIcon, contentDescription = centerLabel, tint = MaterialTheme.colorScheme.background, modifier = Modifier.size(24.dp))
@@ -476,12 +493,16 @@ fun TiimoBottomBar(
                     modifier = Modifier
                         .clip(CircleShape)
                         .background(bg)
-                        .clickable { onSelect(item) }
+                        .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(item) })
+                        .clearAndSetSemantics {
+                            contentDescription = item.label
+                            this.selected = selected
+                        }
                         .padding(horizontal = if (selected) 14.dp else 12.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(item.icon, contentDescription = item.label, tint = fg, modifier = Modifier.size(22.dp))
-                    if (selected) {
+                    if (selected && LocalDensity.current.fontScale <= 1.3f) {
                         Spacer(Modifier.width(6.dp))
                         Text(
                             item.label,
