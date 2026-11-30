@@ -2,7 +2,6 @@ package com.uniplan.app.di
 
 import android.content.Context
 import androidx.room.Room
-import com.google.gson.Gson
 import com.uniplan.app.data.local.db.*
 import com.uniplan.app.util.DefaultDateTimeProvider
 import com.uniplan.app.util.DateTimeProvider
@@ -12,6 +11,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import kotlinx.serialization.json.Json
 import javax.inject.Singleton
 
 @Module
@@ -20,7 +20,12 @@ object DatabaseModule {
 
     @Provides
     @Singleton
-    fun provideGson(): Gson = Gson()
+    fun provideJson(): Json = Json {
+        encodeDefaults = true      // luôn ghi schemaVersion… để tệp tự mô tả phiên bản
+        ignoreUnknownKeys = true   // tệp từ bản mới hơn có thêm trường vẫn đọc được
+        explicitNulls = false      // trường null bị bỏ qua khi ghi, thiếu thì hiểu là null
+        coerceInputValues = true   // giá trị enum lạ → dùng giá trị mặc định thay vì lỗi
+    }
 
     @Provides
     @Singleton

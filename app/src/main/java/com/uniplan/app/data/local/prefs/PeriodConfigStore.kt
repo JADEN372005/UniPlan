@@ -4,16 +4,17 @@ import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 import javax.inject.Singleton
 
+@Serializable
 data class PeriodConfig(
     val period: Int,
     val start: String,
@@ -25,7 +26,7 @@ val Context.periodDataStore by preferencesDataStore(name = "period_config")
 @Singleton
 class PeriodConfigStore @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val gson: Gson
+    private val json: Json
 ) {
     private val KEY_PERIODS = stringPreferencesKey("period_list_json")
 
@@ -42,13 +43,12 @@ class PeriodConfigStore @Inject constructor(
         if (json.isNullOrBlank()) {
             defaultPeriods
         } else {
-            val type = object : TypeToken<List<PeriodConfig>>() {}.type
-            gson.fromJson<List<PeriodConfig>>(json, type) ?: defaultPeriods
+            runCatching { this.json.decodeFromString<List<PeriodConfig>>(json) }.getOrDefault(defaultPeriods)
         }
     }
 
     suspend fun savePeriods(list: List<PeriodConfig>) {
-        val json = gson.toJson(list)
+        val json = json.encodeToString(list)
         context.periodDataStore.edit { prefs ->
             prefs[KEY_PERIODS] = json
         }

@@ -6,8 +6,10 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.uniplan.app.domain.model.*
+import kotlinx.serialization.Serializable
 
 @Entity(tableName = "semester")
+@Serializable
 data class SemesterEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
@@ -28,6 +30,7 @@ data class SemesterEntity(
     ],
     indices = [Index("semester_id")]
 )
+@Serializable
 data class SubjectEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(name = "semester_id") val semesterId: Long,
@@ -52,6 +55,7 @@ data class SubjectEntity(
     ],
     indices = [Index(value = ["subject_id", "day_of_week"])]
 )
+@Serializable
 data class ClassSessionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(name = "subject_id") val subjectId: Long,
@@ -81,6 +85,7 @@ data class ClassSessionEntity(
     ],
     indices = [Index(value = ["session_id", "date"], unique = true)]
 )
+@Serializable
 data class ClassExceptionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(name = "session_id") val sessionId: Long,
@@ -104,6 +109,7 @@ data class ClassExceptionEntity(
     ],
     indices = [Index("subject_id"), Index(value = ["status", "due_at"])]
 )
+@Serializable
 data class TaskEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(name = "subject_id") val subjectId: Long? = null,
@@ -131,6 +137,7 @@ data class TaskEntity(
     ],
     indices = [Index("task_id")]
 )
+@Serializable
 data class SubtaskEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(name = "task_id") val taskId: Long,
@@ -151,6 +158,7 @@ data class SubtaskEntity(
     ],
     indices = [Index("start_at")]
 )
+@Serializable
 data class ExamEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(name = "subject_id") val subjectId: Long,
@@ -173,6 +181,7 @@ data class ExamEntity(
     ],
     indices = [Index("date")]
 )
+@Serializable
 data class TimeBlockEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(name = "task_id") val taskId: Long? = null,
@@ -191,6 +200,7 @@ data class TimeBlockEntity(
     tableName = "reminder",
     indices = [Index(value = ["owner_type", "owner_id", "offset_min"], unique = true)]
 )
+@Serializable
 data class ReminderEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(name = "owner_type") val ownerType: ReminderOwner,
@@ -211,6 +221,7 @@ data class ReminderEntity(
     ],
     indices = [Index(value = ["fire_at", "state"])]
 )
+@Serializable
 data class ScheduledAlarmEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(name = "reminder_id") val reminderId: Long,
@@ -237,6 +248,7 @@ data class ScheduledAlarmEntity(
     ],
     indices = [Index("started_at")]
 )
+@Serializable
 data class FocusSessionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(name = "task_id") val taskId: Long? = null,
@@ -251,6 +263,7 @@ data class FocusSessionEntity(
     tableName = "coin",
     indices = [Index("month_key")]
 )
+@Serializable
 data class CoinEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(name = "month_key") val monthKey: String,
@@ -268,6 +281,7 @@ data class CoinEntity(
 )
 
 @Entity(tableName = "jar_month")
+@Serializable
 data class JarMonthEntity(
     @PrimaryKey @ColumnInfo(name = "month_key") val monthKey: String,
     val goal: Int
@@ -284,6 +298,7 @@ data class SubjectTime(
     tableName = "mood_entry",
     indices = [Index(value = ["date"], unique = true)]
 )
+@Serializable
 data class MoodEntryEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val date: String,                               // yyyy-MM-dd
@@ -298,6 +313,7 @@ data class MoodEntryEntity(
     tableName = "weekly_goal",
     indices = [Index("week_key")]
 )
+@Serializable
 data class WeeklyGoalEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(name = "week_key") val weekKey: String,         // yyyy-Www
@@ -322,6 +338,7 @@ data class WeeklyGoalEntity(
     ],
     indices = [Index("subject_id"), Index("created_at")]
 )
+@Serializable
 data class NoteEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(name = "subject_id") val subjectId: Long? = null,
@@ -338,6 +355,7 @@ data class NoteEntity(
     tableName = "achievement",
     indices = [Index(value = ["achievement_type"], unique = true)]
 )
+@Serializable
 data class AchievementEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(name = "achievement_type") val achievementType: AchievementType,

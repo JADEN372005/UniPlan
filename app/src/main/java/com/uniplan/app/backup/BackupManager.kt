@@ -1,13 +1,17 @@
 package com.uniplan.app.backup
 
 import androidx.room.withTransaction
-import com.google.gson.Gson
+import com.uniplan.app.BuildConfig
 import com.uniplan.app.data.local.db.*
 import com.uniplan.app.domain.model.CoinSource
 import com.uniplan.app.domain.model.CoinTier
 import com.uniplan.app.domain.model.Priority
+import com.uniplan.app.domain.model.TaskStatus
+import com.uniplan.app.notification.ReminderScheduler
 import com.uniplan.app.util.DateTimeProvider
-import java.time.LocalDateTime
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import java.time.Instant
 import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -21,96 +25,110 @@ sealed class RestoreResult {
 @Singleton
 class BackupManager @Inject constructor(
     private val db: AppDatabase,
-    private val gson: Gson,
-    private val dateTimeProvider: DateTimeProvider
+    private val json: Json,
+    private val dateTimeProvider: DateTimeProvider,
+    private val reminderScheduler: ReminderScheduler,
 ) {
-    suspend fun exportJson(): String = db.withTransaction {
-        val currentSem = db.semesterDao().getCurrent()
-        val semId = currentSem?.id ?: 0L
-        val dto = BackupDto(
-            schemaVersion = 1,
-            appVersion = "1.0.0",
-            exportedAt = dateTimeProvider.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss")),
-            semesters = if (currentSem != null) listOf(currentSem) else emptyList(),
-            subjects = if (semId != 0L) db.subjectDao().getBySemester(semId) else emptyList(),
-            classSessions = if (semId != 0L) db.classSessionDao().getBySemester(semId) else emptyList(),
-            classExceptions = emptyList(),
-            tasks = db.taskDao().getCompletedBetween(0, Long.MAX_VALUE),
-            subtasks = emptyList(),
-            exams = emptyList(),
-            timeBlocks = emptyList(),
-            reminders = emptyList(),
-            focusSessions = emptyList(),
-            coins = emptyList(),
-            jarMonths = emptyList()
-        )
-        gson.toJson(dto)
+    companion object {
+        const val SCHEMA_VERSION = 2
+    }
+
+    suspend fun exportJson(): String {
+        val dao = db.backupDao()
+        val dto = db.withTransaction {
+            BackupDto(
+                schemaVersion = SCHEMA_VERSION,
+                appVersion = BuildConfig.VERSION_NAME,
+                exportedAt = dateTimeProvider.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss")),
+                semesters = dao.semesters(),
+                subjects = dao.subjects(),
+                classSessions = dao.classSessions(),
+                classExceptions = dao.classExceptions(),
+                tasks = dao.tasks(),
+                subtasks = dao.subtasks(),
+                exams = dao.exams(),
+                timeBlocks = dao.timeBlocks(),
+                reminders = dao.reminders(),
+                focusSessions = dao.focusSessions(),
+                coins = dao.coins(),
+                jarMonths = dao.jarMonths(),
+                moodEntries = dao.moodEntries(),
+                weeklyGoals = dao.weeklyGoals(),
+                notes = dao.notes(),
+                achievements = dao.achievements(),
+            )
+        }
+        return json.encodeToString(BackupDto.serializer(), dto)
     }
 
     suspend fun restoreJson(jsonString: String): RestoreResult {
+        // Đọc & kiểm tra tệp TRƯỚC khi xoá dữ liệu hiện tại
+        val dto = try {
+            json.decodeFromString(BackupDto.serializer(), jsonString)
+        } catch (e: SerializationException) {
+            return RestoreResult.Error("Tệp sao lưu không hợp lệ: ${e.message?.take(160)}")
+        } catch (e: IllegalArgumentException) {
+            return RestoreResult.Error("Tệp sao lưu không hợp lệ: ${e.message?.take(160)}")
+        }
+
+        if (dto.schemaVersion > SCHEMA_VERSION) {
+            return RestoreResult.Error("Tệp được tạo bởi phiên bản mới hơn, vui lòng cập nhật ứng dụng")
+        }
+
         return try {
-            val dto = gson.fromJson(jsonString, BackupDto::class.java)
-                ?: return RestoreResult.Error("Tệp sao lưu không hợp lệ")
-
-            if (dto.schemaVersion > 1) {
-                return RestoreResult.Error("Tệp được tạo bởi phiên bản mới hơn, vui lòng cập nhật ứng dụng")
-            }
-
+            val dao = db.backupDao()
             db.withTransaction {
-                // Clear existing tables
                 db.clearAllTables()
-
-                // Insert semesters
-                dto.semesters.forEach { db.semesterDao().insert(it) }
-                dto.subjects.forEach { db.subjectDao().insert(it) }
-                dto.classSessions.forEach { db.classSessionDao().insert(it) }
-                dto.classExceptions.forEach { db.classExceptionDao().upsert(it) }
-                dto.tasks.forEach { db.taskDao().insert(it) }
-                dto.subtasks.forEach { db.subtaskDao().insert(it) }
-                dto.exams.forEach { db.examDao().insert(it) }
-                dto.timeBlocks.forEach { db.timeBlockDao().insert(it) }
-                dto.reminders.forEach { db.reminderDao().insert(it) }
-                dto.focusSessions.forEach { db.focusSessionDao().insert(it) }
-                dto.jarMonths.forEach { db.jarMonthDao().upsert(it) }
-
-                // Restoring coins
+                // Thứ tự chèn theo khoá ngoại: bảng cha trước
+                dao.insertSemesters(dto.semesters)
+                dao.insertSubjects(dto.subjects)
+                dao.insertClassSessions(dto.classSessions)
+                dao.insertClassExceptions(dto.classExceptions)
+                dao.insertTasks(dto.tasks)
+                dao.insertSubtasks(dto.subtasks)
+                dao.insertExams(dto.exams)
+                dao.insertTimeBlocks(dto.timeBlocks)
+                dao.insertReminders(dto.reminders)
+                dao.insertFocusSessions(dto.focusSessions)
+                dao.insertJarMonths(dto.jarMonths)
+                dao.insertMoodEntries(dto.moodEntries)
+                dao.insertWeeklyGoals(dto.weeklyGoals)
+                dao.insertNotes(dto.notes)
+                dao.insertAchievements(dto.achievements)
                 if (dto.coins.isNotEmpty()) {
-                    dto.coins.forEach { db.coinDao().insert(it) }
+                    dao.insertCoins(dto.coins)
                 } else {
-                    // Fallback for old backup without coins array (TC-53 / Section 6.9.4)
-                    val doneTasks = db.taskDao().getCompletedBetween(0, Long.MAX_VALUE)
-                    doneTasks.forEach { t ->
-                        val completedAtMs = t.completedAt ?: t.updatedAt
-                        val completedDateTime = LocalDateTime.now() // fallback
-                        val monthKey = completedDateTime.format(DateTimeFormatter.ofPattern("yyyy-MM"))
-                        val tier = when (t.priority) {
-                            Priority.LOW -> CoinTier.BRONZE
-                            Priority.MEDIUM -> CoinTier.SILVER
-                            Priority.HIGH -> CoinTier.GOLD
-                        }
-                        db.coinDao().insert(
-                            CoinEntity(
-                                monthKey = monthKey,
-                                earnedAt = completedDateTime.format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")),
-                                tier = tier,
-                                sourceType = CoinSource.TASK,
-                                sourceId = t.id,
-                                label = t.title.take(120),
-                                subjectId = t.subjectId,
-                                isOnTime = true,
-                                seed = Random.nextInt(),
-                                isSeen = true
-                            )
-                        )
-                    }
+                    // Tệp rất cũ chưa có "coins": tạo lại sao từ các việc đã hoàn thành
+                    dao.insertCoins(dto.tasks.filter { it.status == TaskStatus.DONE }.map(::coinFromTask))
                 }
             }
-
-            val totalCount = dto.semesters.size + dto.subjects.size + dto.classSessions.size +
-                    dto.tasks.size + dto.exams.size + dto.timeBlocks.size
-            RestoreResult.Success(totalCount)
+            reminderScheduler.rescheduleAll()
+            RestoreResult.Success(dto.itemCount())
         } catch (e: Exception) {
-            RestoreResult.Error("Tệp sao lưu không hợp lệ: ${e.message}")
+            // withTransaction đã rollback → dữ liệu cũ vẫn còn nguyên
+            RestoreResult.Error("Không khôi phục được (dữ liệu cũ được giữ nguyên): ${e.message?.take(160)}")
         }
+    }
+
+    private fun coinFromTask(t: TaskEntity): CoinEntity {
+        val completed = Instant.ofEpochMilli(t.completedAt ?: t.updatedAt)
+            .atZone(dateTimeProvider.zone()).toLocalDateTime()
+        val tier = when (t.priority) {
+            Priority.LOW -> CoinTier.BRONZE
+            Priority.MEDIUM -> CoinTier.SILVER
+            Priority.HIGH -> CoinTier.GOLD
+        }
+        return CoinEntity(
+            monthKey = completed.format(DateTimeFormatter.ofPattern("yyyy-MM")),
+            earnedAt = completed.format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")),
+            tier = tier,
+            sourceType = CoinSource.TASK,
+            sourceId = t.id,
+            label = t.title.take(120),
+            subjectId = t.subjectId,
+            isOnTime = true,
+            seed = Random.nextInt(),
+            isSeen = true
+        )
     }
 }

@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt.android)
     alias(libs.plugins.androidx.room)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 // Đọc API key Gemini từ local.properties (file này đã nằm trong .gitignore, không bị đẩy lên git)
@@ -41,7 +42,10 @@ android {
             buildConfigField("String", "GEMINI_API_KEY", "\"${localProps.getProperty("GEMINI_API_KEY", "")}\"")
         }
         release {
-            isMinifyEnabled = false
+            // R8: rút gọn + làm rối mã, xoá tài nguyên không dùng → APK nhỏ hơn, khó dịch ngược hơn.
+            // Room, Hilt, kotlinx.serialization đều tự kèm keep rule nên không cần cấu hình thêm.
+            isMinifyEnabled = true
+            isShrinkResources = true
         }
     }
     compileOptions {
@@ -85,17 +89,11 @@ dependencies {
     ksp(libs.hilt.compiler)
     implementation(libs.androidx.hilt.navigation.compose)
 
-    // Navigation & Datastore & Work & Gson
+    // Navigation & Datastore & Work & JSON
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.work.runtime.ktx)
-    implementation(libs.gson)
-
-    // room-testing cần kotlinx-serialization >= 1.8.1; app mặc định kéo về 1.7.3
-    // (test APK dùng chung thư viện với app nên phải nâng ở cả app).
-    constraints {
-        implementation(libs.kotlinx.serialization.core)
-    }
+    implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))

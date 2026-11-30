@@ -46,4 +46,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun weeklyGoalDao(): WeeklyGoalDao
     abstract fun noteDao(): NoteDao
     abstract fun achievementDao(): AchievementDao
+    abstract fun backupDao(): BackupDao
 }

@@ -379,3 +379,44 @@ interface AchievementDao {
     @Query("UPDATE achievement SET is_seen = 1")
     suspend fun markAllSeen()
 }
+
+/**
+ * Đọc/ghi toàn bộ bảng cho chức năng sao lưu & khôi phục.
+ * Bảng scheduled_alarm không sao lưu: báo thức gắn với máy, được lập lại từ bảng reminder sau khi khôi phục.
+ */
+@Dao
+interface BackupDao {
+    @Query("SELECT * FROM semester") suspend fun semesters(): List<SemesterEntity>
+    @Query("SELECT * FROM subject") suspend fun subjects(): List<SubjectEntity>
+    @Query("SELECT * FROM class_session") suspend fun classSessions(): List<ClassSessionEntity>
+    @Query("SELECT * FROM class_exception") suspend fun classExceptions(): List<ClassExceptionEntity>
+    @Query("SELECT * FROM task") suspend fun tasks(): List<TaskEntity>
+    @Query("SELECT * FROM subtask") suspend fun subtasks(): List<SubtaskEntity>
+    @Query("SELECT * FROM exam") suspend fun exams(): List<ExamEntity>
+    @Query("SELECT * FROM time_block") suspend fun timeBlocks(): List<TimeBlockEntity>
+    @Query("SELECT * FROM reminder") suspend fun reminders(): List<ReminderEntity>
+    @Query("SELECT * FROM focus_session") suspend fun focusSessions(): List<FocusSessionEntity>
+    @Query("SELECT * FROM coin") suspend fun coins(): List<CoinEntity>
+    @Query("SELECT * FROM jar_month") suspend fun jarMonths(): List<JarMonthEntity>
+    @Query("SELECT * FROM mood_entry") suspend fun moodEntries(): List<MoodEntryEntity>
+    @Query("SELECT * FROM weekly_goal") suspend fun weeklyGoals(): List<WeeklyGoalEntity>
+    @Query("SELECT * FROM note") suspend fun notes(): List<NoteEntity>
+    @Query("SELECT * FROM achievement") suspend fun achievements(): List<AchievementEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertSemesters(l: List<SemesterEntity>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertSubjects(l: List<SubjectEntity>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertClassSessions(l: List<ClassSessionEntity>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertClassExceptions(l: List<ClassExceptionEntity>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertTasks(l: List<TaskEntity>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertSubtasks(l: List<SubtaskEntity>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertExams(l: List<ExamEntity>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertTimeBlocks(l: List<TimeBlockEntity>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertReminders(l: List<ReminderEntity>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertFocusSessions(l: List<FocusSessionEntity>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertCoins(l: List<CoinEntity>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertJarMonths(l: List<JarMonthEntity>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertMoodEntries(l: List<MoodEntryEntity>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertWeeklyGoals(l: List<WeeklyGoalEntity>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertNotes(l: List<NoteEntity>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAchievements(l: List<AchievementEntity>)
+}

@@ -6,12 +6,11 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
+import kotlinx.serialization.json.Json
 import javax.inject.Singleton
 
 val Context.settingsDataStore by preferencesDataStore(name = "settings")
@@ -19,7 +18,7 @@ val Context.settingsDataStore by preferencesDataStore(name = "settings")
 @Singleton
 class SettingsDataStore @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val gson: Gson
+    private val json: Json
 ) {
     companion object {
         val KEY_ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
@@ -55,8 +54,7 @@ class SettingsDataStore @Inject constructor(
         val json = prefs[KEY_REM_TASK_OFFSETS]
         if (json.isNullOrBlank()) listOf(1440, 60) // 1 day, 1 hour
         else {
-            val type = object : TypeToken<List<Int>>() {}.type
-            gson.fromJson(json, type) ?: listOf(1440, 60)
+            runCatching { this.json.decodeFromString<List<Int>>(json) }.getOrDefault(listOf(1440, 60))
         }
     }
 
@@ -65,8 +63,7 @@ class SettingsDataStore @Inject constructor(
         val json = prefs[KEY_REM_EXAM_OFFSETS]
         if (json.isNullOrBlank()) listOf(4320, 1440, 60) // 3 days, 1 day, 1 hour
         else {
-            val type = object : TypeToken<List<Int>>() {}.type
-            gson.fromJson(json, type) ?: listOf(4320, 1440, 60)
+            runCatching { this.json.decodeFromString<List<Int>>(json) }.getOrDefault(listOf(4320, 1440, 60))
         }
     }
 
@@ -108,7 +105,7 @@ class SettingsDataStore @Inject constructor(
     }
 
     suspend fun setRemTaskOffsets(offsets: List<Int>) {
-        context.settingsDataStore.edit { it[KEY_REM_TASK_OFFSETS] = gson.toJson(offsets) }
+        context.settingsDataStore.edit { it[KEY_REM_TASK_OFFSETS] = json.encodeToString(offsets) }
     }
 
     suspend fun setRemExamEnabled(enabled: Boolean) {
@@ -116,7 +113,7 @@ class SettingsDataStore @Inject constructor(
     }
 
     suspend fun setRemExamOffsets(offsets: List<Int>) {
-        context.settingsDataStore.edit { it[KEY_REM_EXAM_OFFSETS] = gson.toJson(offsets) }
+        context.settingsDataStore.edit { it[KEY_REM_EXAM_OFFSETS] = json.encodeToString(offsets) }
     }
 
     suspend fun setDnd(enabled: Boolean, start: String, end: String) {
