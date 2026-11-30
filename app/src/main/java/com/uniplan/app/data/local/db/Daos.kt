@@ -116,6 +116,9 @@ interface TaskDao {
     @Query("SELECT * FROM task WHERE id = :id")
     suspend fun getById(id: Long): TaskEntity?
 
+    @Query("SELECT * FROM task WHERE status != 'DONE' AND due_at IS NOT NULL")
+    suspend fun getOpenWithDue(): List<TaskEntity>
+
     @Query("SELECT COUNT(*) FROM task WHERE completed_at >= :fromMs AND completed_at < :toMs")
     fun countCompleted(fromMs: Long, toMs: Long): Flow<Int>
 
@@ -191,6 +194,19 @@ interface TimeBlockDao {
     @Query("SELECT * FROM time_block WHERE id = :id")
     suspend fun getById(id: Long): TimeBlockEntity?
 
+    /** Khối diễn ra trong [from, to]: khối thường nằm trong khoảng, hoặc khối lặp còn hiệu lực. */
+    @Query(
+        "SELECT * FROM time_block WHERE (repeat_rule = 'NONE' AND date BETWEEN :from AND :to) " +
+            "OR (repeat_rule != 'NONE' AND date <= :to AND (repeat_until IS NULL OR repeat_until >= :from))"
+    )
+    suspend fun getActiveBetween(from: String, to: String): List<TimeBlockEntity>
+
+    @Query(
+        "SELECT * FROM time_block WHERE (repeat_rule = 'NONE' AND date BETWEEN :from AND :to) " +
+            "OR (repeat_rule != 'NONE' AND date <= :to AND (repeat_until IS NULL OR repeat_until >= :from))"
+    )
+    fun observeActiveBetween(from: String, to: String): Flow<List<TimeBlockEntity>>
+
     @Insert
     suspend fun insert(tb: TimeBlockEntity): Long
 
@@ -208,6 +224,13 @@ interface ReminderDao {
 
     @Query("SELECT * FROM reminder WHERE is_enabled = 1")
     suspend fun getAllEnabled(): List<ReminderEntity>
+
+    @Query("SELECT * FROM reminder WHERE id = :id")
+    suspend fun getById(id: Long): ReminderEntity?
+
+    /** Xoá mọi nhắc (báo thức đã lập trong scheduled_alarm bị xoá theo nhờ CASCADE). */
+    @Query("DELETE FROM reminder")
+    suspend fun deleteAll()
 
     @Query("SELECT * FROM reminder WHERE owner_type = :ownerType AND is_enabled = 1")
     suspend fun getEnabledByOwnerType(ownerType: ReminderOwner): List<ReminderEntity>
@@ -244,6 +267,9 @@ interface ScheduledAlarmDao {
 
     @Query("SELECT * FROM scheduled_alarm WHERE state = 'SCHEDULED'")
     suspend fun getAllScheduled(): List<ScheduledAlarmEntity>
+
+    @Query("DELETE FROM scheduled_alarm")
+    suspend fun deleteAll()
 }
 
 @Dao

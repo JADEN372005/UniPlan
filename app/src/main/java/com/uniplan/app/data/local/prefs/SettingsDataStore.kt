@@ -8,7 +8,9 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import com.uniplan.app.domain.usecase.ReminderSettings
 import javax.inject.Inject
 import kotlinx.serialization.json.Json
 import javax.inject.Singleton
@@ -30,6 +32,7 @@ class SettingsDataStore @Inject constructor(
         val KEY_REM_TASK_OFFSETS = stringPreferencesKey("rem_task_offsets_min")
         val KEY_REM_EXAM_ENABLED = booleanPreferencesKey("rem_exam_enabled")
         val KEY_REM_EXAM_OFFSETS = stringPreferencesKey("rem_exam_offsets_min")
+        val KEY_REM_BLOCK_ENABLED = booleanPreferencesKey("rem_block_enabled")
         val KEY_DND_ENABLED = booleanPreferencesKey("dnd_enabled")
         val KEY_DND_START = stringPreferencesKey("dnd_start")
         val KEY_DND_END = stringPreferencesKey("dnd_end")
@@ -67,6 +70,19 @@ class SettingsDataStore @Inject constructor(
         }
     }
 
+    val remBlockEnabled: Flow<Boolean> = context.settingsDataStore.data.map { it[KEY_REM_BLOCK_ENABLED] ?: true }
+
+    /** Ảnh chụp toàn bộ cài đặt nhắc nhở để lập lịch. */
+    suspend fun reminderSettings(): ReminderSettings = ReminderSettings(
+        classEnabled = remClassEnabled.first(),
+        classOffsetMin = remClassOffsetMin.first(),
+        taskEnabled = remTaskEnabled.first(),
+        taskOffsetsMin = remTaskOffsetsMin.first(),
+        examEnabled = remExamEnabled.first(),
+        examOffsetsMin = remExamOffsetsMin.first(),
+        blockEnabled = remBlockEnabled.first(),
+    )
+
     val dndEnabled: Flow<Boolean> = context.settingsDataStore.data.map { it[KEY_DND_ENABLED] ?: false }
     val dndStart: Flow<String> = context.settingsDataStore.data.map { it[KEY_DND_START] ?: "23:00" }
     val dndEnd: Flow<String> = context.settingsDataStore.data.map { it[KEY_DND_END] ?: "06:00" }
@@ -94,6 +110,10 @@ class SettingsDataStore @Inject constructor(
 
     suspend fun setRemClassEnabled(enabled: Boolean) {
         context.settingsDataStore.edit { it[KEY_REM_CLASS_ENABLED] = enabled }
+    }
+
+    suspend fun setRemBlockEnabled(enabled: Boolean) {
+        context.settingsDataStore.edit { it[KEY_REM_BLOCK_ENABLED] = enabled }
     }
 
     suspend fun setRemClassOffset(min: Int) {

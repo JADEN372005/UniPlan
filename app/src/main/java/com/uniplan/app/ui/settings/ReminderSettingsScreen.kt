@@ -93,6 +93,23 @@ fun ReminderSettingsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
+                    Text("Nhắc khối thời gian", style = MaterialTheme.typography.titleMedium)
+                    Text("Thông báo trước khi khối bắt đầu (10 phút)", style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(
+                    checked = state.remBlockEnabled,
+                    onCheckedChange = { viewModel.setRemBlock(it) }
+                )
+            }
+
+            HorizontalDivider()
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
                     Text("Giờ không làm phiền (DND)", style = MaterialTheme.typography.titleMedium)
                     Text("Tắt âm thanh thông báo từ 23:00 đến 06:00", style = MaterialTheme.typography.bodySmall)
                 }

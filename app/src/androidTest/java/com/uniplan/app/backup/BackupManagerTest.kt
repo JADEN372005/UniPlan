@@ -6,6 +6,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.uniplan.app.data.local.db.*
 import com.uniplan.app.di.DatabaseModule
 import com.uniplan.app.domain.model.*
+import com.uniplan.app.data.local.prefs.SettingsDataStore
+import com.uniplan.app.domain.usecase.OccurrenceGenerator
+import com.uniplan.app.domain.usecase.ReminderPlanner
 import com.uniplan.app.notification.ReminderScheduler
 import com.uniplan.app.util.DefaultDateTimeProvider
 import kotlinx.coroutines.runBlocking
@@ -27,7 +30,9 @@ class BackupManagerTest {
     fun setUp() {
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
         val clock = DefaultDateTimeProvider()
-        backup = BackupManager(db, DatabaseModule.provideJson(), clock, ReminderScheduler(context, db, clock))
+        val json = DatabaseModule.provideJson()
+        val scheduler = ReminderScheduler(context, db, clock, SettingsDataStore(context, json), ReminderPlanner(OccurrenceGenerator()))
+        backup = BackupManager(db, json, clock, scheduler)
     }
 
     @After

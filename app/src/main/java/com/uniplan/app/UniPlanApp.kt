@@ -2,6 +2,7 @@ package com.uniplan.app
 
 import android.app.Application
 import com.uniplan.app.notification.NotificationFactory
+import com.uniplan.app.notification.ReminderRefreshWorker
 import com.uniplan.app.notification.ReminderScheduler
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -18,6 +19,7 @@ class UniPlanApp : Application() {
     override fun onCreate() {
         super.onCreate()
         notificationFactory.createNotificationChannels()
+        ReminderRefreshWorker.enqueue(this)
 
         CoroutineScope(Dispatchers.IO).launch {
             try {

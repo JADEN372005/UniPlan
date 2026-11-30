@@ -140,8 +140,8 @@ class ClassFormViewModel @Inject constructor(
                 }
             }
 
-            scheduleRepository.saveSession(draft)
-            reminderScheduler.rescheduleOwner(ReminderOwner.CLASS, draft.id)
+            val savedId = scheduleRepository.saveSession(draft)
+            reminderScheduler.rescheduleOwner(ReminderOwner.CLASS, savedId)
             _uiState.value = _uiState.value.copy(isSaved = true, showConflictDialog = false)
         }
     }
@@ -152,6 +152,7 @@ class ClassFormViewModel @Inject constructor(
             val id = _uiState.value.sessionId
             if (id == 0L) return@launch
             val s = scheduleRepository.getSessionById(id) ?: return@launch
+            reminderScheduler.cancelAlarmsOf(ReminderOwner.CLASS, id)
             scheduleRepository.deleteSession(s)
             _uiState.value = _uiState.value.copy(isSaved = true)
         }

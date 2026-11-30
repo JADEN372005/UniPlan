@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.uniplan.app.data.local.db.TimeBlockEntity
 import com.uniplan.app.data.repository.TimeBlockRepository
 import com.uniplan.app.domain.model.BlockCategory
+import com.uniplan.app.domain.model.ReminderOwner
+import com.uniplan.app.notification.ReminderScheduler
 import com.uniplan.app.util.DateTimeProvider
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,7 +31,8 @@ data class TimeBlockFormUiState(
 @HiltViewModel
 class TimeBlockFormViewModel @Inject constructor(
     private val repository: TimeBlockRepository,
-    private val dateTimeProvider: DateTimeProvider
+    private val dateTimeProvider: DateTimeProvider,
+    private val reminderScheduler: ReminderScheduler,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(TimeBlockFormUiState(date = dateTimeProvider.today()))
@@ -95,7 +98,8 @@ class TimeBlockFormViewModel @Inject constructor(
                 color = color
             )
 
-            repository.saveBlock(block)
+            val id = repository.saveBlock(block)
+            reminderScheduler.rescheduleOwner(ReminderOwner.BLOCK, id)
             _uiState.value = _uiState.value.copy(isSaved = true)
         }
     }

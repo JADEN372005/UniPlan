@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationManagerCompat
 import com.uniplan.app.data.repository.TaskRepository
+import com.uniplan.app.domain.model.ReminderOwner
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,12 +35,14 @@ class ReminderActionReceiver : BroadcastReceiver() {
                         val taskId = intent.getLongExtra(NotificationFactory.EXTRA_TASK_ID, -1)
                         if (taskId != -1L) {
                             taskRepository.markTaskDone(taskId)
+                            // Xong rồi thì huỷ các lần nhắc còn lại của việc này
+                            reminderScheduler.cancelAlarmsOf(ReminderOwner.TASK, taskId)
                         }
                     }
                     NotificationFactory.ACTION_SNOOZE -> {
                         val reminderId = intent.getLongExtra(NotificationFactory.EXTRA_REMINDER_ID, -1)
                         if (reminderId != -1L) {
-                            reminderScheduler.snooze10Minutes(reminderId)
+                            reminderScheduler.snooze10Minutes(reminderId, targetDate = null)
                         }
                     }
                 }
