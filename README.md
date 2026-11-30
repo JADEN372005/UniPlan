@@ -28,11 +28,12 @@
 
 | Hạng mục | Kết quả |
 |---|---|
-| Số file mã nguồn Kotlin | **94 file**, khoảng **12.700 dòng** |
-| Cơ sở dữ liệu | Room, **17 bảng** (entity), 17 DAO, có migration phiên bản 1 → 2 |
+| Số file mã nguồn Kotlin | **118 file**, khoảng **17.000 dòng** (chưa tính test) |
+| Cơ sở dữ liệu | Room, **17 bảng** (entity), có migration 1 → 2, schema mỗi phiên bản lưu trong `app/schemas/` |
+| Kiểm thử | **62 unit test** (logic lịch học, nhắc nhở, ưu tiên, nhập TKB) + **8 instrumented test** (migration, sao lưu, mã hoá key); CI GitHub Actions |
 | Số màn hình | **22 màn hình** Jetpack Compose |
 | Kiến trúc | MVVM + Repository + UseCase, tiêm phụ thuộc bằng Hilt |
-| Chạy nền | AlarmManager (báo thức chính xác), BroadcastReceiver, khôi phục sau khởi động lại máy |
+| Chạy nền | AlarmManager (báo thức chính xác), WorkManager (làm mới lịch nhắc định kỳ), khôi phục sau khởi động lại máy |
 | Thành phần ngoài app | Home Screen Widget, thông báo có nút hành động "Hoãn 10 phút" |
 | Thiết bị hỗ trợ | Android 8.0 (API 26) trở lên, đã chạy trên máy ảo Android Studio |
 
@@ -40,7 +41,7 @@
 
 1. **Thời khoá biểu có quy tắc lặp + ngoại lệ** (tuần chẵn/lẻ, nghỉ, học bù, đổi phòng, đổi giờ) và **phát hiện trùng lịch** trước khi lưu.
 2. **Timeline "Hôm nay" thời gian thực** gộp 4 nguồn dữ liệu (buổi học, khối thời gian, lịch thi, hạn nộp), có vạch "Bây giờ" và thanh tiến độ chạy theo phút.
-3. **Hệ thống nhắc nhở chính xác** dùng AlarmManager, cửa sổ lập lịch 7 ngày, tự khôi phục sau khi khởi động lại máy.
+3. **Hệ thống nhắc nhở chính xác** cho buổi học, hạn nộp, lịch thi và khối thời gian: AlarmManager, cửa sổ lập lịch 7 ngày trượt bằng WorkManager, tự khôi phục sau khi khởi động lại máy.
 4. **Gamification "Trời sao tháng này"**: mỗi việc hoàn thành thắp một ngôi sao; thuật toán tự đặt sao thành chòm theo môn học, mặt trăng tròn dần theo mục tiêu tháng.
 5. **Đồng hồ tập trung Pomodoro** với **âm thanh nền tự tổng hợp** bằng `AudioTrack` (không dùng file âm thanh).
 6. **Sao lưu/khôi phục toàn bộ dữ liệu** bằng JSON trong một giao dịch (transaction) an toàn.
@@ -185,16 +186,20 @@ flowchart TB
 
 ### 3.4. Nhắc nhở chính xác bằng AlarmManager
 
-**Bài toán.** Thông báo nhắc hạn nộp / lịch thi phải đến **đúng giờ**, kể cả khi app đã bị tắt, máy đang ở chế độ tiết kiệm pin (Doze), hoặc vừa **khởi động lại**. Android cũng giới hạn số báo thức một app được đặt, và từ Android 12 cần quyền riêng cho báo thức chính xác.
+**Bài toán.** Thông báo nhắc buổi học / hạn nộp / lịch thi / khối thời gian phải đến **đúng giờ**, kể cả khi app đã bị tắt, máy đang ở chế độ tiết kiệm pin (Doze), hoặc vừa **khởi động lại**. Android cũng giới hạn số báo thức một app được đặt, và từ Android 12 cần quyền riêng cho báo thức chính xác.
 
-**Giải pháp** (`ReminderScheduler`, `AlarmReceiver`, `BootReceiver`):
+**Giải pháp** (`ReminderPlanner`, `ReminderScheduler`, `AlarmReceiver`, `BootReceiver`, `ReminderRefreshWorker`):
+
+- `ReminderPlanner` (Kotlin thuần, có unit test) tính *cần nhắc gì, lúc nào*: hạn nộp và lịch thi theo các mốc trong Cài đặt; buổi học được sinh bằng `OccurrenceGenerator` nên **bỏ buổi nghỉ, nhắc theo giờ/phòng mới, nhắc cả buổi học bù**; khối thời gian lặp được sinh bằng `TimeBlockExpander`.
+- `ReminderScheduler` chỉ lo lưu xuống bảng `reminder`/`scheduled_alarm` và đặt/huỷ `PendingIntent`. Mỗi lần lập lịch đều huỷ báo thức cũ trước, nên gọi bao nhiêu lần cũng không bị trùng.
 
 | Vấn đề | Cách xử lý |
 |---|---|
-| Không thể đặt hàng trăm báo thức | Chỉ đặt báo thức trong **cửa sổ trượt 7 ngày** tới; các báo thức xa hơn được đặt dần mỗi lần mở app |
+| Không thể đặt hàng trăm báo thức | Chỉ đặt báo thức trong **cửa sổ 7 ngày** tới; `ReminderRefreshWorker` (WorkManager, 12 giờ/lần) trượt cửa sổ kể cả khi người dùng không mở app |
 | Doze mode | `setExactAndAllowWhileIdle(RTC_WAKEUP, …)` |
-| Android 12+ không cấp quyền báo thức chính xác | Kiểm tra `canScheduleExactAlarms()`, nếu không có thì **tự chuyển sang** `setAndAllowWhileIdle` (vẫn nhắc, chỉ kém chính xác vài phút) |
-| Khởi động lại máy làm mất báo thức | `BootReceiver` lắng nghe `BOOT_COMPLETED`, `TIME_SET`, `TIMEZONE_CHANGED`, `MY_PACKAGE_REPLACED` rồi đặt lại toàn bộ |
+| Android 12+ không cấp quyền báo thức chính xác | Chỉ xin `SCHEDULE_EXACT_ALARM` (không dùng `USE_EXACT_ALARM` vì Google Play giới hạn). Kiểm tra `canScheduleExactAlarms()`, nếu không có thì **tự chuyển sang** `setAndAllowWhileIdle`; màn Cài đặt nhắc nhở có thẻ hướng dẫn cấp quyền |
+| Android 13+ chặn thông báo | Xin quyền `POST_NOTIFICATIONS` một lần khi vào màn Hôm nay |
+| Khởi động lại máy làm mất báo thức | `BootReceiver` lắng nghe `BOOT_COMPLETED`, `TIME_SET`, `TIMEZONE_CHANGED`, `MY_PACKAGE_REPLACED` và sự kiện vừa được cấp quyền báo thức chính xác, rồi đặt lại toàn bộ |
 | Receiver chỉ được chạy vài giây | Dùng `goAsync()` + coroutine để truy vấn cơ sở dữ liệu ngoài luồng chính |
 | Nhắc lặp / nhắc nhầm | Mỗi báo thức có **trạng thái** lưu trong bảng `scheduled_alarm` |
 
@@ -205,12 +210,11 @@ stateDiagram-v2
     [*] --> SCHEDULED: Đặt báo thức (trong 7 ngày tới)
     SCHEDULED --> FIRED: Đến giờ → hiện thông báo
     SCHEDULED --> CANCELED: Xoá/hoàn thành việc trước giờ
-    FIRED --> SCHEDULED: Bấm "Hoãn 10 phút"
     CANCELED --> [*]
     FIRED --> [*]
 ```
 
-Thông báo có **nút hành động** "Hoãn 10 phút": bấm vào sẽ đặt lại một báo thức mới sau 10 phút mà không cần mở app.
+Thông báo có **nút hành động** "Hoãn 10 phút": đặt thẳng một báo thức sau 10 phút (không lưu vào `scheduled_alarm`), nên không bị huỷ nếu người dùng mở app và lịch nhắc được lập lại trong lúc chờ.
 
 ---
 
@@ -317,17 +321,21 @@ Mỗi huy hiệu chỉ mở khoá **một lần** nhờ ràng buộc `UNIQUE` tr
 
 ### 3.8. Cơ sở dữ liệu: Migration & Sao lưu/Khôi phục an toàn
 
-**Migration 1 → 2.** Phiên bản 2 thêm 4 bảng (`mood_entry`, `weekly_goal`, `note`, `achievement`). Để người dùng cập nhật app **không mất dữ liệu**, nhóm viết `MIGRATION_1_2` tạo bảng bằng SQL.
+**Migration 1 → 2.** Phiên bản 2 thêm 4 bảng (`mood_entry`, `weekly_goal`, `note`, `achievement`). Để người dùng cập nhật app **không mất dữ liệu**, nhóm viết `MIGRATION_1_2` tạo bảng bằng SQL (`data/local/db/Migrations.kt`).
+
+- Room xuất cấu trúc từng phiên bản ra `app/schemas/<version>.json` (đã commit). `MigrationTest` dùng các file này để kiểm tra migration giữ nguyên dữ liệu cũ và SQL khớp đúng schema.
+- **Không** dùng `fallbackToDestructiveMigration()`: nếu quên viết migration, app báo lỗi ngay khi phát triển thay vì âm thầm xoá dữ liệu người dùng.
 
 > **Bài học thực tế:** Room so sánh schema sau migration với entity đến từng chi tiết. Phiên bản đầu của migration có `DEFAULT 0` mà entity không khai báo `defaultValue`, khiến app **crash ngay khi mở** trên máy đã cài bản cũ (`Migration didn't properly handle…`). Nhóm đã phát hiện và sửa bằng cách cho SQL migration khớp chính xác với schema Room sinh ra.
 
 **Sao lưu & khôi phục** (`BackupManager`):
 
-- **Xuất:** đọc toàn bộ bảng trong một transaction (dữ liệu nhất quán tại một thời điểm), rồi chuyển thành JSON bằng Gson, kèm `schemaVersion`.
+- **Xuất:** `BackupDao` đọc **toàn bộ 16 bảng** trong một transaction (dữ liệu nhất quán tại một thời điểm), chuyển thành JSON bằng `kotlinx.serialization` kèm `schemaVersion`, rồi ghi ra tệp người dùng chọn (Storage Access Framework).
 - **Nhập:**
-  1. Kiểm tra `schemaVersion` (tệp từ bản mới hơn → từ chối, báo người dùng cập nhật).
+  1. Đọc và kiểm tra tệp **trước** khi đụng vào dữ liệu hiện tại; tệp hỏng → báo lỗi, không xoá gì. Kiểm tra `schemaVersion` (tệp từ bản mới hơn → từ chối, báo người dùng cập nhật). Tệp cũ (v1) vẫn đọc được: trường thiếu lấy giá trị mặc định.
   2. Trong **một transaction**: xoá sạch dữ liệu cũ, rồi chèn lại theo **đúng thứ tự khoá ngoại** (học kỳ → môn → buổi học → ngoại lệ → nhiệm vụ → việc con → …).
   3. Nếu có lỗi giữa chừng → **rollback toàn bộ**, dữ liệu cũ còn nguyên.
+  4. Lập lại lịch nhắc từ dữ liệu vừa khôi phục.
 
 ---
 
@@ -342,7 +350,7 @@ Mỗi huy hiệu chỉ mở khoá **một lần** nhờ ràng buộc `UNIQUE` tr
 3. **Người dùng xác nhận:** action hiện thành thẻ có nút **Thêm**; chỉ khi bấm mới được lưu vào Room. AI không bao giờ tự ghi dữ liệu.
 4. **Chia nhỏ việc lớn:** ở form nhiệm vụ, nút *Chia nhỏ bằng trợ lý AI* gửi tên/mô tả/hạn, nhận về 3–7 bước kèm số phút ước tính và thêm thành việc con.
 5. **Không cần thư viện ngoài:** dùng `HttpURLConnection` + `org.json`; tự thử lần lượt nhiều model Flash nếu model cấu hình bị ngừng; lỗi được đổi thành thông báo tiếng Việt dễ hiểu (sai key, hết lượt miễn phí, mất mạng).
-6. **Bảo mật key:** key đặt trong `local.properties` (đã nằm trong `.gitignore`) và đọc qua `BuildConfig`, hoặc dán trực tiếp trong app (lưu cục bộ trên máy).
+6. **Bảo mật key:** key dán trong app được **mã hoá AES-256-GCM bằng khoá trong Android Keystore** (`KeystoreCipher`) trước khi lưu. Key trong `local.properties` (đã nằm trong `.gitignore`) chỉ được nhúng vào **bản debug**; bản release không chứa key vì mọi chuỗi trong APK đều có thể bị giải nén đọc ra.
 
 ```mermaid
 sequenceDiagram
@@ -454,7 +462,10 @@ com.uniplan.app/
 | Điều hướng | Navigation Compose (route có tham số) |
 | Chạy nền | AlarmManager, BroadcastReceiver (`goAsync`) |
 | Âm thanh | AudioTrack (tổng hợp PCM) |
-| Khác | Gson (sao lưu JSON), FileProvider (chia sẻ ảnh TKB), AppWidgetProvider |
+| Chạy nền định kỳ | WorkManager |
+| Khác | kotlinx.serialization (sao lưu JSON), FileProvider (chia sẻ ảnh TKB), AppWidgetProvider |
+| Bản phát hành | R8 rút gọn mã + tài nguyên (APK release ~2 MB) |
+| Kiểm thử & CI | JUnit, Room `MigrationTestHelper`, GitHub Actions |
 | Build | Gradle 9 (Kotlin DSL), Version Catalog, AGP 9 |
 
 ---
@@ -483,9 +494,18 @@ git clone https://github.com/phananhh2805/UniPlan.git
    Hoặc bỏ qua bước này và dán key trực tiếp trong màn **Trợ lý** của app.
 5. Lần đầu mở app: làm theo 3 bước **Onboarding** → tạo **học kỳ** → thêm **môn học** và **buổi học** để timeline có dữ liệu.
 
+**Chạy kiểm thử:**
+
+```bash
+./gradlew testDebugUnitTest          # unit test (không cần máy ảo)
+./gradlew connectedDebugAndroidTest  # instrumented test (cần máy ảo đang chạy)
+```
+
+> Nếu dùng VS Code/Antigravity cùng extension Java, extension có thể tự bật một Gradle daemon bằng JRE riêng (thiếu `jlink`) và build báo lỗi `androidJdkImage … jlink.exe does not exist`. Khi đó chạy lệnh với `--no-daemon`, hoặc đặt `java.import.gradle.java.home` của extension trỏ tới JDK của Android Studio (`…/Android Studio/jbr`).
+
 **Lưu ý khi chạy trên máy ảo:**
 
-- Android 13+ sẽ hỏi quyền **thông báo**, hãy chọn *Cho phép* để nhận nhắc nhở.
+- Android 13+ sẽ hỏi quyền **thông báo**, hãy chọn *Cho phép* để nhận nhắc nhở. Android 14+ mặc định tắt *Báo thức & lời nhắc*; vào **Cài đặt → Cài đặt nhắc nhở** để bật.
 - Âm thanh nền cần máy ảo bật âm thanh (*Extended controls → Microphone/Audio*).
 - Nếu từng cài bản cũ bị lỗi, có thể *Wipe Data* máy ảo hoặc gỡ app rồi chạy lại.
 
@@ -495,15 +515,14 @@ git clone https://github.com/phananhh2805/UniPlan.git
 
 **Hạn chế hiện tại:**
 
-- Nhắc nhở cho **buổi học** và **khối thời gian** chưa được cài đặt (mới có hạn nộp và lịch thi).
-- Khối thời gian lặp lại (hằng ngày/hằng tuần) mới lưu quy tắc, chưa tự sinh ra các ngày tiếp theo.
-- Chưa có kiểm thử tự động (unit test) cho các UseCase quan trọng.
+- Chưa có màn hình để tạo **ngoại lệ buổi học** (nghỉ, đổi phòng, đổi giờ, học bù); logic sinh lịch và nhắc nhở đã hỗ trợ đầy đủ nhưng hiện chưa có giao diện để nhập.
+- Sửa khối thời gian lặp lại áp dụng cho **cả chuỗi**, chưa sửa riêng được một ngày.
 - Dữ liệu chỉ lưu trên máy, chưa đồng bộ đa thiết bị.
 - Trợ lý AI cần Internet và API key Gemini; gói miễn phí có giới hạn số lượt gọi mỗi phút/ngày.
 
 **Hướng phát triển:**
 
-- Viết unit test cho `OccurrenceGenerator`, `CheckConflictUseCase`, `GroupTasksByPriorityUseCase` (đã tách sẵn khỏi Android nên dễ kiểm thử).
+- Màn hình quản lý ngoại lệ buổi học.
 - Đồng bộ đám mây (Firebase / Supabase) và đăng nhập.
 - Nhập thời khoá biểu trực tiếp từ cổng đào tạo của trường.
 - Kéo-thả để sắp xếp lại khối thời gian trên timeline.
