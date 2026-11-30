@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt.android)
+    alias(libs.plugins.androidx.room)
 }
 
 // Đọc API key Gemini từ local.properties (file này đã nằm trong .gitignore, không bị đẩy lên git)
@@ -41,10 +42,20 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    sourceSets {
+        // Cho test migration đọc được file schema JSON
+        getByName("androidTest").assets.srcDir("$projectDir/schemas")
+    }
     buildFeatures {
         compose = true
         buildConfig = true
     }
+}
+
+// Room xuất cấu trúc DB mỗi phiên bản ra app/schemas/*.json (phải commit lên git)
+// để kiểm tra migration và phát hiện thay đổi bảng mà quên viết migration.
+room {
+    schemaDirectory("$projectDir/schemas")
 }
 
 dependencies {
@@ -74,11 +85,18 @@ dependencies {
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.gson)
 
+    // room-testing cần kotlinx-serialization >= 1.8.1; app mặc định kéo về 1.7.3
+    // (test APK dùng chung thư viện với app nên phải nâng ở cả app).
+    constraints {
+        implementation(libs.kotlinx.serialization.core)
+    }
+
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.room.testing)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
