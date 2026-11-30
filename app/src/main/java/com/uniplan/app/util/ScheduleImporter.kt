@@ -4,6 +4,8 @@ import com.uniplan.app.data.local.db.ClassSessionEntity
 import com.uniplan.app.data.local.db.SubjectEntity
 import com.uniplan.app.domain.model.ClassType
 import com.uniplan.app.domain.model.WeekPattern
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 
 data class ParsedScheduleRow(
     val subjectName: String,
@@ -31,12 +33,13 @@ object ScheduleImporter {
 
             val name = parts[0]
             val day = parseDayOfWeek(parts[1]) ?: continue
-            val start = parts[2]
-            val end = parts[3]
+            val start = parseTime(parts[2]) ?: continue
+            val end = parseTime(parts[3]) ?: continue
             val room = parts.getOrNull(4)?.takeIf { it.isNotBlank() }
 
-            if (name.isNotBlank() && isValidTime(start) && isValidTime(end)) {
-                result.add(ParsedScheduleRow(name, day, start, end, room))
+            if (name.isNotBlank() && start.isBefore(end)) {
+                // Luôn lưu dạng "HH:mm" vì các nơi khác đọc lại bằng LocalTime.parse()
+                result.add(ParsedScheduleRow(name, day, start.format(HH_MM), end.format(HH_MM), room))
             }
         }
         return result
@@ -56,6 +59,10 @@ object ScheduleImporter {
         }
     }
 
-    private fun isValidTime(t: String): Boolean =
-        Regex("^\\d{1,2}:\\d{2}$").matches(t)
+    private val INPUT_TIME = DateTimeFormatter.ofPattern("H:mm")
+    private val HH_MM = DateTimeFormatter.ofPattern("HH:mm")
+
+    /** Nhận "7:30" hoặc "07:30"; trả null nếu giờ không hợp lệ (25:00, 07:99, abc…). */
+    private fun parseTime(t: String): LocalTime? =
+        runCatching { LocalTime.parse(t, INPUT_TIME) }.getOrNull()
 }

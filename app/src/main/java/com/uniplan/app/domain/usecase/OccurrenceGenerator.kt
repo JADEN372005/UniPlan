@@ -35,135 +35,58 @@ class OccurrenceGenerator @Inject constructor() {
 
         for (s in regularSessions) {
             val ex = exceptionsOfDate.find { it.sessionId == s.id }
-            val subject = subjectsMap[s.subjectId]
-            val subName = subject?.name ?: ""
-            val subColor = subject?.color ?: 0xFF1E88E5.toInt()
-
-            if (ex == null) {
-                occurrences.add(
-                    Occurrence(
-                        sessionId = s.id,
-                        subjectId = s.subjectId,
-                        date = date,
-                        startTime = LocalTime.parse(s.startTime),
-                        endTime = LocalTime.parse(s.endTime),
-                        room = s.room,
-                        campus = s.campus,
-                        type = s.type,
-                        status = null,
-                        note = null,
-                        weekIndex = idx,
-                        subjectName = subName,
-                        subjectColor = subColor,
-                        startPeriod = s.startPeriod,
-                        endPeriod = s.endPeriod
-                    )
+            val base = baseOccurrence(s, date, idx, subjectsMap[s.subjectId])
+            when (ex?.status) {
+                null -> occurrences.add(base)
+                ExceptionStatus.CANCELED -> occurrences.add(base.copy(status = ExceptionStatus.CANCELED, note = ex.note))
+                ExceptionStatus.ROOM_CHANGED -> occurrences.add(
+                    base.copy(status = ExceptionStatus.ROOM_CHANGED, note = ex.note, room = ex.newRoom ?: s.room)
                 )
-            } else {
-                when (ex.status) {
-                    ExceptionStatus.CANCELED -> {
-                        occurrences.add(
-                            Occurrence(
-                                sessionId = s.id,
-                                subjectId = s.subjectId,
-                                date = date,
-                                startTime = LocalTime.parse(s.startTime),
-                                endTime = LocalTime.parse(s.endTime),
-                                room = s.room,
-                                campus = s.campus,
-                                type = s.type,
-                                status = ExceptionStatus.CANCELED,
-                                note = ex.note,
-                                weekIndex = idx,
-                                subjectName = subName,
-                                subjectColor = subColor,
-                                startPeriod = s.startPeriod,
-                                endPeriod = s.endPeriod
-                            )
-                        )
-                    }
-                    ExceptionStatus.ROOM_CHANGED -> {
-                        occurrences.add(
-                            Occurrence(
-                                sessionId = s.id,
-                                subjectId = s.subjectId,
-                                date = date,
-                                startTime = LocalTime.parse(s.startTime),
-                                endTime = LocalTime.parse(s.endTime),
-                                room = ex.newRoom ?: s.room,
-                                campus = s.campus,
-                                type = s.type,
-                                status = ExceptionStatus.ROOM_CHANGED,
-                                note = ex.note,
-                                weekIndex = idx,
-                                subjectName = subName,
-                                subjectColor = subColor,
-                                startPeriod = s.startPeriod,
-                                endPeriod = s.endPeriod
-                            )
-                        )
-                    }
-                    ExceptionStatus.TIME_CHANGED -> {
-                        val st = ex.newStartTime?.let { LocalTime.parse(it) } ?: LocalTime.parse(s.startTime)
-                        val et = ex.newEndTime?.let { LocalTime.parse(it) } ?: LocalTime.parse(s.endTime)
-                        occurrences.add(
-                            Occurrence(
-                                sessionId = s.id,
-                                subjectId = s.subjectId,
-                                date = date,
-                                startTime = st,
-                                endTime = et,
-                                room = s.room,
-                                campus = s.campus,
-                                type = s.type,
-                                status = ExceptionStatus.TIME_CHANGED,
-                                note = ex.note,
-                                weekIndex = idx,
-                                subjectName = subName,
-                                subjectColor = subColor,
-                                startPeriod = s.startPeriod,
-                                endPeriod = s.endPeriod
-                            )
-                        )
-                    }
-                    ExceptionStatus.MAKEUP -> {
-                    }
-                }
+                ExceptionStatus.TIME_CHANGED -> occurrences.add(
+                    base.withNewTime(ex).copy(status = ExceptionStatus.TIME_CHANGED, note = ex.note)
+                )
+                // Học bù được thêm ở vòng lặp bên dưới (có thể rơi vào ngày khác thứ thường lệ)
+                ExceptionStatus.MAKEUP -> Unit
             }
         }
 
-        val makeupExceptions = exceptionsOfDate.filter { it.status == ExceptionStatus.MAKEUP }
-        for (ex in makeupExceptions) {
+        for (ex in exceptionsOfDate.filter { it.status == ExceptionStatus.MAKEUP }) {
             val s = sessions.find { it.id == ex.sessionId } ?: continue
-            val subject = subjectsMap[s.subjectId]
-            val subName = subject?.name ?: ""
-            val subColor = subject?.color ?: 0xFF1E88E5.toInt()
-
-            val st = ex.newStartTime?.let { LocalTime.parse(it) } ?: LocalTime.parse(s.startTime)
-            val et = ex.newEndTime?.let { LocalTime.parse(it) } ?: LocalTime.parse(s.endTime)
-            val rm = ex.newRoom ?: s.room
-
             occurrences.add(
-                Occurrence(
-                    sessionId = s.id,
-                    subjectId = s.subjectId,
-                    date = date,
-                    startTime = st,
-                    endTime = et,
-                    room = rm,
-                    campus = s.campus,
-                    type = s.type,
-                    status = ExceptionStatus.MAKEUP,
-                    note = ex.note,
-                    weekIndex = idx,
-                    subjectName = subName,
-                    subjectColor = subColor,
-                    startPeriod = s.startPeriod,
-                    endPeriod = s.endPeriod
-                )
+                baseOccurrence(s, date, idx, subjectsMap[s.subjectId])
+                    .withNewTime(ex)
+                    .copy(status = ExceptionStatus.MAKEUP, note = ex.note, room = ex.newRoom ?: s.room)
             )
         }
 
         return occurrences.sortedWith(compareBy({ it.startTime }, { it.subjectName }))
+    }
+
+    private fun baseOccurrence(s: ClassSessionEntity, date: LocalDate, weekIndex: Int, subject: SubjectEntity?) =
+        Occurrence(
+            sessionId = s.id,
+            subjectId = s.subjectId,
+            date = date,
+            startTime = LocalTime.parse(s.startTime),
+            endTime = LocalTime.parse(s.endTime),
+            room = s.room,
+            campus = s.campus,
+            type = s.type,
+            status = null,
+            note = null,
+            weekIndex = weekIndex,
+            subjectName = subject?.name ?: "",
+            subjectColor = subject?.color ?: DEFAULT_COLOR,
+            startPeriod = s.startPeriod,
+            endPeriod = s.endPeriod
+        )
+
+    private fun Occurrence.withNewTime(ex: ClassExceptionEntity) = copy(
+        startTime = ex.newStartTime?.let { LocalTime.parse(it) } ?: startTime,
+        endTime = ex.newEndTime?.let { LocalTime.parse(it) } ?: endTime
+    )
+
+    private companion object {
+        const val DEFAULT_COLOR = 0xFF1E88E5.toInt()
     }
 }
