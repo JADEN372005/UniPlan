@@ -8,7 +8,7 @@
 ![Architecture](https://img.shields.io/badge/Architecture-MVVM%20%2B%20Clean-orange)
 
 **Nhóm thực hiện:** Trịnh Quốc Toản (nhóm trưởng) · Chu Ngọc Giang · Đoàn Phan Anh
-**Mã nguồn:** https://github.com/phananhh2805/UniPlan
+**Mã nguồn:** https://github.com/JADEN372005/UniPlan
 
 ---
 
@@ -525,7 +525,7 @@ com.uniplan.app/
 **Các bước:**
 
 ```bash
-git clone https://github.com/phananhh2805/UniPlan.git
+git clone https://github.com/JADEN372005/UniPlan.git
 ```
 
 1. Mở thư mục `UniPlan` bằng Android Studio → chờ **Gradle Sync** xong.
