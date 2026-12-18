@@ -87,7 +87,7 @@ class GeminiClient @Inject constructor(
     private class ModelNotFound(model: String) : Exception(model)
     private class BadThinkingConfig : Exception()
     /** Model quá tải / hết lượt → chuyển sang model khác. */
-    private class Busy(message: String) : Exception(message)
+    private class Busy(val code: Int, message: String, val raw: String) : Exception(message)
 
     suspend fun generate(
         systemInstruction: String,
@@ -125,23 +125,36 @@ class GeminiClient @Inject constructor(
             })
         }
 
-        var lastBusy: String? = null
+        val busyErrors = mutableListOf<Pair<String, Busy>>()
         for (model in keyStore.modelCandidates()) {
-            try {
-                val result = try {
-                    call(model, key, bodyFor(model, withThinking = true))
-                } catch (e: BadThinkingConfig) {
-                    call(model, key, bodyFor(model, withThinking = false))
+            // Mỗi model thử tối đa 2 lần: lỗi 503 "quá tải" của Google thường hết sau 1–2 giây
+            var attempt = 0
+            while (attempt < 2) {
+                try {
+                    val result = try {
+                        call(model, key, bodyFor(model, withThinking = true))
+                    } catch (e: BadThinkingConfig) {
+                        call(model, key, bodyFor(model, withThinking = false))
+                    }
+                    keyStore.rememberWorkingModel(model)
+                    return@withContext result
+                } catch (_: ModelNotFound) {
+                    break
+                } catch (e: Busy) {
+                    android.util.Log.w("UniPlanAI", "$model -> HTTP ${e.code}: ${e.raw}")
+                    busyErrors += model to e
+                    if (e.code == 429) break          // hết hạn mức của model này → sang model khác
+                    attempt++
+                    if (attempt < 2) kotlinx.coroutines.delay(1200L)
                 }
-                keyStore.rememberWorkingModel(model)
-                return@withContext result
-            } catch (_: ModelNotFound) {
-                // thử model tiếp theo
-            } catch (e: Busy) {
-                lastBusy = e.message
             }
         }
-        if (lastBusy != null) throw AiException(lastBusy)
+        if (busyErrors.isNotEmpty()) {
+            // Ưu tiên báo lỗi hạn mức (429) vì đó thường là nguyên nhân thật
+            val (model, e) = busyErrors.firstOrNull { it.second.code == 429 } ?: busyErrors.last()
+            val detail = e.raw.lineSequence().firstOrNull().orEmpty().take(160)
+            throw AiException("${e.message}\n($model · HTTP ${e.code}${if (detail.isNotBlank()) ": $detail" else ""})")
+        }
         throw AiException("Không tìm thấy model Gemini khả dụng. Hãy đặt GEMINI_MODEL trong local.properties.")
     }
 
@@ -165,7 +178,7 @@ class GeminiClient @Inject constructor(
             if (code == 400 && text.contains("thinking", ignoreCase = true)) throw BadThinkingConfig()
             if (code == 429 || code >= 500) {
                 val m = runCatching { JSONObject(text).getJSONObject("error").getString("message") }.getOrDefault("")
-                throw Busy(friendlyError(code, m))
+                throw Busy(code, friendlyError(code, m), m)
             }
             if (code !in 200..299) {
                 val msg = runCatching { JSONObject(text).getJSONObject("error").getString("message") }
@@ -198,6 +211,8 @@ class GeminiClient @Inject constructor(
     private fun friendlyError(code: Int, msg: String): String = when {
         msg.contains("API key not valid", ignoreCase = true) || msg.contains("API_KEY_INVALID") ->
             "API key không hợp lệ. Kiểm tra lại key đã dán."
+        code == 429 && (msg.contains("limit: 0") || msg.contains("free_tier", ignoreCase = true) && msg.contains("per day", ignoreCase = true)) ->
+            "API key này đã hết hạn mức miễn phí trong ngày (hoặc dự án Google chưa được cấp hạn mức). Thử lại ngày mai hoặc tạo key mới ở aistudio.google.com."
         code == 429 -> "Đã hết lượt dùng miễn phí trong lúc này. Đợi ít phút rồi thử lại."
         code == 403 -> "Key chưa được bật quyền dùng Gemini API."
         code >= 500 -> "Máy chủ Gemini đang bận, thử lại sau ít phút."

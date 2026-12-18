@@ -20,6 +20,8 @@ class UniPlanApp : Application() {
         super.onCreate()
         notificationFactory.createNotificationChannels()
         ReminderRefreshWorker.enqueue(this)
+        com.uniplan.app.notification.DailySyncWorker.ensureChannel(this)
+        com.uniplan.app.notification.DailySyncWorker.enqueue(this)
 
         CoroutineScope(Dispatchers.IO).launch {
             try {

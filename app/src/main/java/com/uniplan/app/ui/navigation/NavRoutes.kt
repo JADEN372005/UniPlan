@@ -37,6 +37,10 @@ sealed class Screen(val route: String) {
     }
 
     object CoinJar : Screen("coin_jar")
+    object SlinkSync : Screen("slink_sync")
+    object Academic : Screen("academic")
+    object StudyPlan : Screen("study_plan")
+    object Group : Screen("group_free_time")
     object ReminderSettings : Screen("reminder_settings")
     object Backup : Screen("backup")
     object MoodHistory : Screen("mood_history")

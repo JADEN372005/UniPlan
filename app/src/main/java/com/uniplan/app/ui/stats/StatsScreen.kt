@@ -2,6 +2,10 @@ package com.uniplan.app.ui.stats
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.rounded.EventNote
+import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
@@ -32,7 +36,10 @@ fun StatsScreen(
     onNavigateToCoinJar: () -> Unit,
     onNavigateToFocus: () -> Unit,
     onNavigateToAchievements: () -> Unit = {},
-    onNavigateToMoodHistory: () -> Unit = {}
+    onNavigateToMoodHistory: () -> Unit = {},
+    onOpenAcademic: () -> Unit = {},
+    onOpenStudyPlan: () -> Unit = {},
+    onOpenGroup: () -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsState()
 
@@ -48,6 +55,15 @@ fun StatsScreen(
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // Lối vào 3 tính năng học tập
+            item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    FeatureTile("Học vụ PTIT", "GPA · điểm · lịch thi", androidx.compose.material.icons.Icons.Rounded.School, com.uniplan.app.ui.theme.PastelSky, Modifier.weight(1f), onOpenAcademic)
+                    FeatureTile("Kế hoạch ôn", "Tự xếp & tự dời", androidx.compose.material.icons.Icons.Rounded.EventNote, com.uniplan.app.ui.theme.PastelLilac, Modifier.weight(1f), onOpenStudyPlan)
+                    FeatureTile("Rảnh chung", "Họp nhóm qua QR", androidx.compose.material.icons.Icons.Rounded.Groups, com.uniplan.app.ui.theme.PastelMint, Modifier.weight(1f), onOpenGroup)
+                }
+            }
+
             // Overview Card
             item {
                 Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
@@ -287,16 +303,6 @@ fun StatsScreen(
                 }
             }
 
-            item {
-                Button(
-                    onClick = onNavigateToFocus,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp)
-                ) {
-                    Text("Bắt đầu phiên tập trung (Pomodoro)")
-                }
-            }
-
             item { Spacer(Modifier.height(24.dp)) }
         }
     }
@@ -324,4 +330,28 @@ private fun categoryLabel(cat: BlockCategory): String = when (cat) {
     BlockCategory.REST -> "Nghỉ ngơi"
     BlockCategory.EXERCISE -> "Thể dục"
     BlockCategory.OTHER -> "Khác"
+}
+
+
+@Composable
+private fun FeatureTile(
+    title: String,
+    sub: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    color: Color,
+    modifier: Modifier,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(color)
+            .clickable(onClick = onClick)
+            .padding(12.dp)
+    ) {
+        com.uniplan.app.ui.components.IconTile(icon = icon, color = Color.White.copy(alpha = 0.6f), size = 36.dp, corner = 12.dp)
+        Spacer(Modifier.height(8.dp))
+        Text(title, style = MaterialTheme.typography.titleSmall, color = com.uniplan.app.ui.theme.OnPastel)
+        Text(sub, style = MaterialTheme.typography.labelSmall, color = com.uniplan.app.ui.theme.OnPastel.copy(alpha = 0.75f))
+    }
 }

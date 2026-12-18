@@ -384,6 +384,50 @@ Nhóm nghiên cứu Tiimo (Apple Design Award 2024, iPhone App of the Year 2025)
 
 ---
 
+### 3.11. Kết nối S-Link PTIT & Trợ lý học vụ
+
+**Bài toán:** nhập tay thời khoá biểu cả năm rất mất công, và sinh viên thường không biết kịp khi lớp đổi phòng, nghỉ, học bù hay khi có điểm mới.
+
+**Cách làm:**
+- **Phân tích API của hệ thống có sẵn.** Dùng Playwright để quan sát các request của S-Link (`slink.ptit.edu.vn`), tìm ra các endpoint mà chính web dùng:
+  - thời khoá biểu: `/qldt/thoi-khoa-bieu/sv/from/{ISO}/to/{ISO}`
+  - lịch thi: `/khao-thi/lich-thi/...`
+  - điểm học phần: `/qldt/diem-hp-sv-hk/sinh-vien/me`
+  - GPA theo kỳ: `/qldt/kqht-hoc-ky/...`
+- **Đăng nhập SSO Keycloak (OIDC) trong WebView.** Người dùng đăng nhập trên trang của PTIT; app chỉ đọc token OIDC từ `sessionStorage` và không bao giờ thấy mật khẩu.
+  - Access token (sống 5 giờ) chỉ nằm trong RAM.
+  - Refresh token (sống 30 ngày, xoay vòng) được mã hoá AES-GCM bằng khoá trong Android Keystore.
+  - Khi access token hết hạn, app tự làm mới qua endpoint `token` chuẩn OIDC.
+- **Chuyển buổi học có ngày thành lịch lặp hàng tuần.**
+  - Gộp các bản ghi bị S-Link tách tiết (ví dụ 07:00–08:50 và 09:00–09:50 thành 07:00–09:50).
+  - Bỏ các bài tự học online trên LMS.
+  - Thuật toán `weekRuns` chia danh sách tuần thành các đoạn liên tiếp hoặc cách tuần (lẻ/chẵn). Với dữ liệu thật, 152 buổi học gom lại còn khoảng 20 dòng lịch.
+- **Đồng bộ ngầm và phát hiện thay đổi.** `DailySyncWorker` (WorkManager, 12 giờ một lần, chỉ chạy khi có mạng) lưu ảnh chụp dữ liệu và so sánh theo `_id` từng buổi để phát hiện:
+  - đổi phòng, đổi giờ, nghỉ học, học bù;
+  - lịch thi mới hoặc thay đổi;
+  - điểm thành phần mới, thay đổi điều kiện dự thi.
+
+  Các thay đổi được tự ghi thành **ngoại lệ** (ROOM_CHANGED / TIME_CHANGED / CANCELED / MAKEUP) vào thời khoá biểu, kèm thông báo đẩy.
+- **Tính "cần bao nhiêu điểm thi".** Từ điểm thành phần và trọng số thật của từng môn, app tính điểm thi tối thiểu để đạt từng mức chữ A+ … D theo thang PTIT, làm tròn theo bước chấm 0,25.
+
+**Hạn chế:** S-Link không có API cho sinh viên xem mình vắng buổi nào, nên app dùng điểm chuyên cần và trạng thái dự thi làm tín hiệu cảnh báo.
+
+### 3.12. Kế hoạch ôn thi tự điều chỉnh
+
+`StudyPlanner` (`data/plan`) hoạt động như sau:
+1. **Mục tiêu:** mỗi kỳ thi có số phút cần ôn, mặc định 3 giờ cho mỗi tín chỉ.
+2. **Tìm giờ trống:** `BusyTimeProvider` gom lịch bận thật (tiết học đã tính ngoại lệ, khối thời gian, lịch thi). `FreeTimeMath` gộp các khoảng bận rồi lấy phần bù trong khung 08:00–22:00, chừa 15 phút đệm.
+3. **Rải buổi ôn:** chia đều các buổi 30–90 phút từ hôm nay tới hôm trước ngày thi, mỗi buổi cách nhau 30 phút, không vượt giới hạn phút mỗi ngày.
+4. **Tự chữa lành:** khi mở app và trong worker, mỗi buổi ôn đã qua được đối chiếu với bảng `focus_session`. Có phiên Tập trung ≥ 50% thời lượng thì tính là **đã ôn**; nếu không thì là **lỡ**, và phần còn thiếu được xếp bù vào chỗ trống mới, có thông báo cho người dùng.
+5. **Theo sức khoẻ:** hôm nào người dùng báo "Mệt" thì giới hạn của hôm đó và hôm sau tự giảm một nửa.
+
+### 3.13. Tìm giờ rảnh chung cho nhóm qua mã QR
+
+- **Tạo mã:** mỗi người tạo mã `UNIPLAN1:` gồm **chỉ các khoảng bận** của 14 ngày tới (không có tên môn hay phòng). Dữ liệu là JSON được nén GZIP, mã hoá Base64 URL-safe rồi vẽ thành QR bằng ZXing.
+- **Thêm bạn:** quét QR bằng Google Code Scanner (không cần xin quyền camera), hoặc dán mã nhận qua Zalo/Messenger.
+- **Tìm giờ chung:** `CommonFreeTime` hợp lịch bận của mọi người theo từng ngày, rồi lấy phần bù trong khung 07:00–22:00 với độ dài tối thiểu tuỳ chọn. Ngày nào có người chưa chia sẻ thì bỏ qua.
+- **Đặt họp:** bấm "Đặt họp" để thêm khối "Họp nhóm" vào lịch.
+
 ## 4. Kiến trúc hệ thống
 
 ```mermaid

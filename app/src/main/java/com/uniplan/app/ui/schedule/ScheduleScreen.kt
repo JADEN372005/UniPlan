@@ -50,7 +50,8 @@ fun ScheduleScreen(
     viewModel: ScheduleViewModel,
     onNavigateToClassDetail: (Long, String) -> Unit,
     onNavigateToClassForm: (Long) -> Unit,
-    onNavigateToTimeBlockForm: (Long) -> Unit = {}
+    onNavigateToTimeBlockForm: (Long) -> Unit = {},
+    onOpenSlinkSync: () -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
@@ -62,6 +63,7 @@ fun ScheduleScreen(
         ImportScheduleDialog(
             subjectSuggestions = subjectNames,
             onDismiss = { showImportDialog = false },
+            onSyncSlink = { showImportDialog = false; onOpenSlinkSync() },
             onCheck = { rows, onResult -> viewModel.checkImport(rows, onResult) },
             onImport = { rows ->
                 viewModel.importRows(rows) { count ->

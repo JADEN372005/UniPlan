@@ -16,6 +16,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Repeat
@@ -87,7 +89,8 @@ fun ImportScheduleDialog(
     subjectSuggestions: List<String>,
     onDismiss: () -> Unit,
     onCheck: (List<ParsedScheduleRow>, (List<ImportIssue>?) -> Unit) -> Unit,
-    onImport: (List<ParsedScheduleRow>) -> Unit
+    onImport: (List<ParsedScheduleRow>) -> Unit,
+    onSyncSlink: (() -> Unit)? = null
 ) {
     var mode by remember { mutableStateOf(ImportMode.FORM) }
     var nextKey by remember { mutableLongStateOf(1L) }
@@ -212,6 +215,32 @@ fun ImportScheduleDialog(
                     }
                     IconButton(onClick = onDismiss) {
                         Icon(Icons.Default.Close, contentDescription = "Đóng")
+                    }
+                }
+
+                // ── Đồng bộ tự động từ S-Link PTIT ──
+                if (onSyncSlink != null) {
+                    Row(
+                        modifier = Modifier
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(com.uniplan.app.ui.theme.PastelSky)
+                            .clickable(onClick = onSyncSlink)
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Rounded.CloudDownload, contentDescription = null, tint = com.uniplan.app.ui.theme.OnPastel)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("Lấy tự động từ S-Link PTIT", style = MaterialTheme.typography.titleSmall, color = com.uniplan.app.ui.theme.OnPastel)
+                            Text(
+                                "Đăng nhập một lần, nhập cả học kỳ và lịch thi",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = com.uniplan.app.ui.theme.OnPastel.copy(alpha = 0.75f)
+                            )
+                        }
+                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = com.uniplan.app.ui.theme.OnPastel)
                     }
                 }
 

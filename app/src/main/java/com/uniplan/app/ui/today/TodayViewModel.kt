@@ -89,8 +89,15 @@ class TodayViewModel @Inject constructor(
     private val weeklyGoalRepository: WeeklyGoalRepository,
     private val achievementChecker: AchievementChecker,
     private val nextClassUseCase: NextClassUseCase,
-    private val dateTimeProvider: DateTimeProvider
+    private val dateTimeProvider: DateTimeProvider,
+    private val studyPlanner: com.uniplan.app.data.plan.StudyPlanner
 ) : ViewModel() {
+
+    /** Ghi chú từ bộ tự chữa lành kế hoạch ôn thi (vd "Bạn lỡ 1 buổi… đã xếp bù"). */
+    private val _planNote = MutableStateFlow<String?>(null)
+    val planNote: StateFlow<String?> = _planNote.asStateFlow()
+
+    fun dismissPlanNote() { _planNote.value = null }
 
     private val _uiState = MutableStateFlow(TodayUiState())
     val uiState: StateFlow<TodayUiState> = _uiState.asStateFlow()
@@ -101,6 +108,7 @@ class TodayViewModel @Inject constructor(
     private var currentWeekKey: String = getWeekKey(dateTimeProvider.today())
 
     init {
+        viewModelScope.launch { _planNote.value = runCatching { studyPlanner.selfHeal() }.getOrNull() }
         loadData()
         startTicker()
     }

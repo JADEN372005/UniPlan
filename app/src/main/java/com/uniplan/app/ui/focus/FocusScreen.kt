@@ -126,6 +126,15 @@ fun FocusScreen(
         // ── Vòng thời gian lớn ──
         if (state.timerState == TimerState.FINISHED) {
             FinishedHero(earnedStar = state.actualSec >= 25 * 60, onNewSession = viewModel::resetTimer)
+        } else if (state.timerState == TimerState.IDLE && !state.isPomodoroMode && !isBreak) {
+            // Chưa chạy: kéo vòng tròn để chọn thời gian (1 vòng = 60 phút)
+            FocusDial(
+                minutes = state.plannedMin,
+                onMinutesChange = viewModel::setPlannedMin,
+                size = 270.dp,
+                strokeWidth = 22.dp,
+                color = ringColor
+            )
         } else {
             ProgressRing(
                 progress = progress,
@@ -157,19 +166,6 @@ fun FocusScreen(
 
         // ── Chọn nhanh thời lượng ──
         if (state.timerState == TimerState.IDLE && !isBreak) {
-            Row(
-                modifier = Modifier.padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                listOf(5, 15, 25, 45).forEach { m ->
-                    PillChip(
-                        text = "${m}p",
-                        selected = !state.isPomodoroMode && state.plannedMin == m,
-                        onClick = { viewModel.setPlannedMin(m) }
-                    )
-                }
-            }
-            Spacer(Modifier.height(8.dp))
             PillChip(
                 text = "Pomodoro 4 × 25p",
                 leadingIcon = Icons.Rounded.Repeat,

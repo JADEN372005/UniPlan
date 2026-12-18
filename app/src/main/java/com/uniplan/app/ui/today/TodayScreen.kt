@@ -57,9 +57,13 @@ fun TodayScreen(
     onNavigateToMoodHistory: () -> Unit = {},
     onStartFocus: (Long) -> Unit = {},
     onOpenAssistant: () -> Unit = {},
-    onOpenAssistantVoice: () -> Unit = {}
+    onOpenAssistantVoice: () -> Unit = {},
+    onOpenAcademic: () -> Unit = {},
+    onOpenStudyPlan: () -> Unit = {},
+    onOpenGroup: () -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsState()
+    val planNote by viewModel.planNote.collectAsState()
     AskNotificationPermissionOnce()
     var showAddSheet by remember { mutableStateOf(false) }
     var showGoalsSheet by remember { mutableStateOf(false) }
@@ -207,6 +211,18 @@ fun TodayScreen(
             }
 
             if (isToday) {
+                planNote?.let { note ->
+                    item {
+                        SoftBanner(
+                            icon = Icons.Rounded.AutoFixHigh,
+                            title = "Kế hoạch ôn thi",
+                            message = note,
+                            color = PastelLilac,
+                            actionLabel = "Xem",
+                            onAction = { viewModel.dismissPlanNote(); onOpenStudyPlan() }
+                        )
+                    }
+                }
                 item {
                     NowCard(
                         agenda = state.agenda,
@@ -215,6 +231,7 @@ fun TodayScreen(
                         onStartFocus = { onStartFocus(0L) }
                     )
                 }
+                item { FocusEntryCard(onClick = { onStartFocus(0L) }) }
             }
 
             item {
@@ -309,6 +326,40 @@ fun TodayScreen(
                     )
                 }
             }
+
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    SummaryTile(
+                        icon = Icons.Rounded.School,
+                        title = "Học vụ PTIT",
+                        value = "Điểm · lịch thi",
+                        color = PastelSky,
+                        modifier = Modifier.weight(1f),
+                        onClick = onOpenAcademic
+                    )
+                    SummaryTile(
+                        icon = Icons.Rounded.EventNote,
+                        title = "Kế hoạch ôn",
+                        value = "Tự xếp lịch",
+                        color = PastelPeach,
+                        modifier = Modifier.weight(1f),
+                        onClick = onOpenStudyPlan
+                    )
+                    SummaryTile(
+                        icon = Icons.Rounded.Groups,
+                        title = "Rảnh chung",
+                        value = "Họp nhóm",
+                        color = PastelMint,
+                        modifier = Modifier.weight(1f),
+                        onClick = onOpenGroup
+                    )
+                }
+            }
         }
     }
 }
@@ -372,4 +423,40 @@ internal fun buildTimelineRows(agenda: List<DayAgendaItem>, now: LocalTime?): Li
     }
     if (!markerPlaced && now != null) rows += TimelineRow.NowMarker(now)
     return rows
+}
+
+
+/** Lối vào nhanh phiên tập trung ngay trên trang chủ. */
+@Composable
+private fun FocusEntryCard(onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(PastelPeach)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconTile(icon = Icons.Rounded.Timer, color = Color.White.copy(alpha = 0.6f), size = 44.dp, corner = 14.dp, tint = OnPastel)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text("Bắt đầu tập trung", style = MaterialTheme.typography.titleMedium, color = OnPastel)
+            Text(
+                "Kéo vòng tròn để hẹn giờ · 1 vòng = 60 phút",
+                style = MaterialTheme.typography.bodySmall,
+                color = OnPastel.copy(alpha = 0.75f)
+            )
+        }
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(OnPastel),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Rounded.PlayArrow, contentDescription = "Bắt đầu tập trung", tint = Color.White)
+        }
+    }
 }

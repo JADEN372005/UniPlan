@@ -18,3 +18,10 @@ local.properties
 /backup_truoc_giao_dien_tiimo/
 build_log.txt
 /.idea/markdown.xml
+
+# Cache IDE/Kotlin & tệp nộp bài (không đưa lên git)
+.kotlin/
+.vscode/
+/nop_bai/
+/screenshots/
+/Bao_cao_UniPlan.docx

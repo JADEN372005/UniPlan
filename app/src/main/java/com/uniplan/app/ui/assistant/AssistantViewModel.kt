@@ -31,7 +31,8 @@ data class ChatMessage(
     val text: String,
     val actions: List<ActionUi> = emptyList(),
     val isError: Boolean = false,
-    val viaVoice: Boolean = false
+    val viaVoice: Boolean = false,
+    val quickReplies: List<String> = emptyList()
 )
 
 data class AssistantUiState(
@@ -120,7 +121,9 @@ class AssistantViewModel @Inject constructor(
             val result = runCatching { repository.chat(history, msg) }
             val id = nextId++
             val newMsg = result.fold(
-                onSuccess = { r -> ChatMessage(id, fromUser = false, text = r.text, actions = r.actions.map { ActionUi(it) }) },
+                onSuccess = { r ->
+                    ChatMessage(id, fromUser = false, text = r.text, actions = r.actions.map { ActionUi(it) }, quickReplies = r.quickReplies)
+                },
                 onFailure = { e -> ChatMessage(id, fromUser = false, text = e.message ?: "Có lỗi xảy ra, thử lại nhé.", isError = true) }
             )
             _uiState.value = _uiState.value.copy(
@@ -129,24 +132,27 @@ class AssistantViewModel @Inject constructor(
                 pendingSpeech = if (viaVoice && _uiState.value.speakReplies) newMsg.text else null
             )
             if (_uiState.value.autoApply && newMsg.actions.isNotEmpty()) {
-                newMsg.actions.indices.forEach { applyAction(id, it) }
+                // Thực hiện TUẦN TỰ: vd thêm môn học xong mới thêm buổi học của môn đó
+                newMsg.actions.indices.forEach { applyActionNow(id, it) }
             }
         }
     }
 
     /** Thực hiện (hoặc thực hiện lại) một lệnh. */
     fun applyAction(messageId: Long, index: Int) {
+        viewModelScope.launch { applyActionNow(messageId, index) }
+    }
+
+    private suspend fun applyActionNow(messageId: Long, index: Int) {
         val item = findAction(messageId, index) ?: return
         if (item.state == ActionState.ADDED || item.state == ActionState.SAVING) return
         update(messageId, index) { it.copy(state = ActionState.SAVING, error = null) }
-        viewModelScope.launch {
-            val r = runCatching { repository.execute(item.action) }
-            update(messageId, index) { a ->
-                r.fold(
-                    onSuccess = { u -> a.copy(state = ActionState.ADDED, undo = u) },
-                    onFailure = { e -> a.copy(state = ActionState.FAILED, error = e.message) }
-                )
-            }
+        val r = runCatching { repository.execute(item.action) }
+        update(messageId, index) { a ->
+            r.fold(
+                onSuccess = { u -> a.copy(state = ActionState.ADDED, undo = u) },
+                onFailure = { e -> a.copy(state = ActionState.FAILED, error = e.message) }
+            )
         }
     }
 
@@ -163,7 +169,7 @@ class AssistantViewModel @Inject constructor(
 
     fun applyAll(messageId: Long) {
         val msg = _uiState.value.messages.firstOrNull { it.id == messageId } ?: return
-        msg.actions.indices.forEach { applyAction(messageId, it) }
+        viewModelScope.launch { msg.actions.indices.forEach { applyActionNow(messageId, it) } }
     }
 
     private fun findAction(messageId: Long, index: Int): ActionUi? =

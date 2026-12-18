@@ -171,8 +171,36 @@ fun UniPlanAppContent(startDestination: String) {
                     onNavigateToMoodHistory = { navController.navigate(Screen.MoodHistory.route) },
                     onStartFocus = { id -> navController.navigate(Screen.Focus.createRoute(id)) },
                     onOpenAssistant = { navController.navigate(Screen.Assistant.createRoute(false)) },
-                    onOpenAssistantVoice = { navController.navigate(Screen.Assistant.createRoute(true)) }
+                    onOpenAssistantVoice = { navController.navigate(Screen.Assistant.createRoute(true)) },
+                    onOpenAcademic = { navController.navigate(Screen.Academic.route) },
+                    onOpenStudyPlan = { navController.navigate(Screen.StudyPlan.route) },
+                    onOpenGroup = { navController.navigate(Screen.Group.route) }
                 )
+            }
+
+            composable(Screen.Academic.route) {
+                val vm: com.uniplan.app.ui.academic.AcademicViewModel = hiltViewModel()
+                com.uniplan.app.ui.academic.AcademicScreen(
+                    viewModel = vm,
+                    onBack = { navController.popBackStack() },
+                    onLinkSlink = { navController.navigate(Screen.SlinkSync.route) },
+                    onOpenStudyPlan = { navController.navigate(Screen.StudyPlan.route) }
+                )
+            }
+
+            composable(Screen.StudyPlan.route) {
+                val vm: com.uniplan.app.ui.plan.StudyPlanViewModel = hiltViewModel()
+                com.uniplan.app.ui.plan.StudyPlanScreen(
+                    viewModel = vm,
+                    onBack = { navController.popBackStack() },
+                    onAddExam = { navController.navigate(Screen.ExamForm.createRoute(0L)) },
+                    onStartFocus = { navController.navigate(Screen.Focus.createRoute(0L)) }
+                )
+            }
+
+            composable(Screen.Group.route) {
+                val vm: com.uniplan.app.ui.group.GroupViewModel = hiltViewModel()
+                com.uniplan.app.ui.group.GroupScreen(viewModel = vm, onBack = { navController.popBackStack() })
             }
 
             composable(
@@ -195,7 +223,17 @@ fun UniPlanAppContent(startDestination: String) {
                         navController.navigate(Screen.ClassForm.createRoute(sessionId))
                     },
                     onNavigateToClassForm = { id -> navController.navigate(Screen.ClassForm.createRoute(id)) },
-                    onNavigateToTimeBlockForm = { id -> navController.navigate(Screen.TimeBlockForm.createRoute(id)) }
+                    onNavigateToTimeBlockForm = { id -> navController.navigate(Screen.TimeBlockForm.createRoute(id)) },
+                    onOpenSlinkSync = { navController.navigate(Screen.SlinkSync.route) }
+                )
+            }
+
+            composable(Screen.SlinkSync.route) {
+                val vm: com.uniplan.app.ui.slink.SlinkSyncViewModel = hiltViewModel()
+                com.uniplan.app.ui.slink.SlinkSyncScreen(
+                    viewModel = vm,
+                    onBack = { navController.popBackStack() },
+                    onFinished = { navController.popBackStack() }
                 )
             }
 
@@ -216,7 +254,10 @@ fun UniPlanAppContent(startDestination: String) {
                     onNavigateToCoinJar = { navController.navigate(Screen.CoinJar.route) },
                     onNavigateToFocus = { navController.navigate(Screen.Focus.createRoute(0L)) },
                     onNavigateToAchievements = { navController.navigate(Screen.Achievements.route) },
-                    onNavigateToMoodHistory = { navController.navigate(Screen.MoodHistory.route) }
+                    onNavigateToMoodHistory = { navController.navigate(Screen.MoodHistory.route) },
+                    onOpenAcademic = { navController.navigate(Screen.Academic.route) },
+                    onOpenStudyPlan = { navController.navigate(Screen.StudyPlan.route) },
+                    onOpenGroup = { navController.navigate(Screen.Group.route) }
                 )
             }
 

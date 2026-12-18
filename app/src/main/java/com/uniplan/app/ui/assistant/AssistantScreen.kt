@@ -196,8 +196,11 @@ fun AssistantScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(state.messages, key = { it.id }) { m ->
+                        val isLast = m.id == state.messages.lastOrNull()?.id
                         MessageBubble(
                             message = m,
+                            showQuickReplies = isLast && !state.isThinking,
+                            onQuickReply = { viewModel.send(it) },
                             onApply = { idx -> viewModel.applyAction(m.id, idx) },
                             onUndo = { idx -> viewModel.undoAction(m.id, idx) },
                             onApplyAll = { viewModel.applyAll(m.id) }
@@ -342,9 +345,12 @@ private fun EmptyChat(suggestions: List<String>, onPick: (String) -> Unit, onVoi
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun MessageBubble(
     message: ChatMessage,
+    showQuickReplies: Boolean,
+    onQuickReply: (String) -> Unit,
     onApply: (Int) -> Unit,
     onUndo: (Int) -> Unit,
     onApplyAll: () -> Unit
@@ -386,6 +392,28 @@ private fun MessageBubble(
                 )
             }
         }
+        // Câu trả lời nhanh khi trợ lý đang hỏi lại (hội thoại hai chiều)
+        if (!isUser && showQuickReplies && message.quickReplies.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.widthIn(max = 340.dp)
+            ) {
+                message.quickReplies.forEach { q ->
+                    Text(
+                        q,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primaryContainer)
+                            .clickable { onQuickReply(q) }
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                    )
+                }
+            }
+        }
         if (message.actions.isNotEmpty()) {
             Spacer(Modifier.height(6.dp))
             Column(modifier = Modifier.widthIn(max = 340.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -418,6 +446,22 @@ private fun describe(action: AiAction): CardInfo {
         is AiAction.CreateExam -> CardInfo(
             AppIcons.exam, PastelRose, "Thi ${action.examType} · ${action.subjectName}",
             "Lịch thi · ${VietnameseText.relativeDue(action.startAt, now)} · ${action.durationMin} phút" +
+                (action.room?.let { " · phòng $it" } ?: "")
+        )
+        is AiAction.CreateSubject -> CardInfo(
+            Icons.Rounded.School, PastelSky, "Môn mới: ${action.name}",
+            listOfNotNull(
+                "Môn học",
+                action.code,
+                action.credits?.let { "$it tín chỉ" },
+                action.teacher?.let { "GV $it" }
+            ).joinToString(" · ")
+        )
+        is AiAction.CreateClass -> CardInfo(
+            Icons.Rounded.EventAvailable, PastelSky, "Buổi học · ${action.subjectName}",
+            (if (action.date != null) "${VietnameseText.dayShort(action.date.dayOfWeek.value)} ${VietnameseText.shortDate(action.date)} (một buổi)"
+            else "Hàng tuần ${VietnameseText.dayLabel(action.dayOfWeek ?: 1)}") +
+                ", ${VietnameseText.time(action.start)}–${VietnameseText.time(action.end)}" +
                 (action.room?.let { " · phòng $it" } ?: "")
         )
         is AiAction.CompleteTask -> CardInfo(
